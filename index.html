@@ -84,7 +84,7 @@ dialog h2{margin-bottom:14px}
     organisation: ['Hele organisationen eller en gruppe', 'Anonym. Resultatet vises først fra 3 svar og kan deles op i teams. 7 temaer.'],
     individuel: ['Individuel', 'Hver person får sin egen profil med det samme. Kun personen og du kan se den.']
   };
-  var FEJL = { login: 'Du er blevet logget ud. Log ind igen.', udloebet: 'Linket er udløbet. Bestil et nyt herunder.', mangler: 'Der mangler noget. Tjek felterne.', ukendt: 'Det findes ikke længere. Genindlæs siden.', eradmin: 'Den mail er allerede administrator.', ingenadgang: 'Det har du ikke adgang til.' };
+  var FEJL = { mail: 'Mailen kunne ikke sendes. Prøv igen om lidt.', login: 'Du er blevet logget ud. Log ind igen.', udloebet: 'Linket er udløbet. Bestil et nyt herunder.', mangler: 'Der mangler noget. Tjek felterne.', ukendt: 'Det findes ikke længere. Genindlæs siden.', eradmin: 'Den mail er allerede administrator.', ingenadgang: 'Det har du ikke adgang til.' };
   var LOGO = '<a class="logo" href="#" aria-label="miehs. consulting, forside">miehs<span class="p">.</span><small>consulting</small></a>';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(s, r) { return (r || document).querySelector(s); }
