@@ -124,7 +124,7 @@ textarea{min-height:140px;resize:vertical}
       omDigLead: 'This is only used to split the results into groups.', omDigNavn: 'Your name is shown with your answers.',
       individuel: 'This is your own profile. Only you and Camilla Miehs can see it.',
       data: function (m, navn) { return 'Your answers are stored by miehs. consulting and only used for the culture work.' + (navn ? ' You can have them deleted at any time: ' + m + '.' : ' Questions? Write to ' + m + '.'); },
-      mitLead: 'Your culture profile is ready. It is in Danish for now.', mitSe: 'See my profile', mitKopi: 'Copy my link', mitKopieret: 'Copied', mitGem: 'Keep the link to find your profile again. Anyone with the link can see it, so only share it with people you choose.',
+      mitLead: 'Your culture profile is ready.', mitSe: 'See my profile', mitKopi: 'Copy my link', mitKopieret: 'Copied', mitGem: 'Keep the link to find your profile again. Anyone with the link can see it, so only share it with people you choose.',
       ingenNet: 'We cannot load the questions right now. Please try again shortly.',
       navn: 'Your name', andet: 'Other',
       k2: 'Tap the answer that fits best, then the one that fits second best.',
@@ -324,7 +324,7 @@ textarea{min-height:140px;resize:vertical}
     var data = { sprog: S.sprog, baggrund: S.baggrund, svar: S.svar, sek: S.start ? (Date.now() - S.start) / 1000 : 0 };
     run('svar', { m: KODE, data: data }, function (r) {
       if (r && r.ok) {
-        try { localStorage.removeItem(NOEGLE); localStorage.setItem(NOEGLE + '_sendt', r.mit || '1'); } catch (e) {}
+        try { localStorage.removeItem(NOEGLE); localStorage.setItem(NOEGLE + '_sendt', r.mit || '1'); localStorage.setItem(NOEGLE + '_sprog', S.sprog); } catch (e) {}
         visTak(false, r.mit);
       } else {
         app.innerHTML = top() + '<div class="midt"><p class="lead">' + (r && r.fejl === 'lukket' ? t('lukket') : t('fejlSend')) + '</p></div>';
@@ -373,7 +373,7 @@ textarea{min-height:140px;resize:vertical}
     } catch (e) {}
     var sendt = '';
     try { sendt = localStorage.getItem(NOEGLE + '_sendt') || ''; } catch (e) {}
-    if (sendt) { S.sprog = S.sprog || 'da'; return visTak(true, sendt === '1' ? '' : sendt); }
+    if (sendt) { try { S.sprog = S.sprog || localStorage.getItem(NOEGLE + '_sprog'); } catch (e) {} S.sprog = S.sprog || 'da'; document.documentElement.lang = S.sprog; return visTak(true, sendt === '1' ? '' : sendt); }
     if (S.trin >= trin.length - 1) S.trin = trin.length - 2;
     vis();
   });

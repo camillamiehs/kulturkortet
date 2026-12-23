@@ -37,6 +37,7 @@ nav.faner button[aria-current="true"]{background:var(--kakao);color:var(--papir)
 .chip[aria-pressed="true"]{background:var(--kakao);border-color:var(--kakao);color:var(--papir)}
 .knap{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--kakao);color:var(--papir);font-weight:600;font-size:14px;text-decoration:none}
 .knap.lys{background:transparent;color:var(--kakao);box-shadow:inset 0 0 0 1.5px var(--kakao)}
+.hoejre{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .skaerm{padding-top:18px}
 .to{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
 .to>.tekst{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:16px;padding-top:12px}
@@ -373,13 +374,23 @@ var KK = (function () {
   }
 
   // Overskriften på forsiden: ord før tal.
-  function overskrift(p, kulturer, faelles) {
+  function overskrift(p, kulturer, faelles, en) {
+    if (en) return overskriftEn(p, kulturer, faelles);
     if (!p || !p.kerne) return { tekst: 'Der er ikke svar nok endnu.', em: '' };
     if (faelles) return { tekst: 'I har ingen fælles kernekultur', em: 'fælles' };
     var a = kulturer[p.top], b = kulturer[p.nr2];
     if (p.blandet) return { tekst: 'I er en blanding af ' + a.da.toLowerCase() + ' og ' + b.da.toLowerCase(), em: a.da.toLowerCase() + ' og ' + b.da.toLowerCase() };
     if (p.kerne[p.nr2] >= STRAEG) return { tekst: 'I er en ' + a.kultur + ' med et stærkt strøg af ' + b.da.toLowerCase(), em: a.kultur };
     return { tekst: 'I er en tydelig ' + a.kultur, em: a.kultur };
+  }
+
+  function overskriftEn(p, kulturer, faelles) {
+    if (!p || !p.kerne) return { tekst: 'There are not enough answers yet.', em: '' };
+    if (faelles) return { tekst: 'You have no shared core culture', em: 'shared' };
+    var a = kulturer[p.top].en.toLowerCase(), b = kulturer[p.nr2].en.toLowerCase();
+    if (p.blandet) return { tekst: 'You are a blend of ' + a + ' and ' + b, em: a + ' and ' + b };
+    if (p.kerne[p.nr2] >= STRAEG) return { tekst: 'You are a ' + a + ' culture with a strong streak of ' + b, em: a + ' culture' };
+    return { tekst: 'You are a clear ' + a + ' culture', em: a + ' culture' };
   }
 
   // Filtrér svar efter valgte knapper.
@@ -403,12 +414,24 @@ var KK = (function () {
   var app = document.getElementById('app');
   var FARVE = ['#3A2520', '#EBCFCB', '#8E7770', '#A86F69'];
   var FLADE = [['#3A2520', .08], ['#EBCFCB', .6], ['#8E7770', .16], ['#A86F69', .18]];
-  var FANER = [['profil', 'Profil'], ['kort', 'Kulturkort'], ['temaer', 'Temaer'], ['grupper', 'Grupper'], ['beslut', 'Beslutninger']];
-  var D = null;
+  var FANER = [['profil', 'Profil', 'Profile'], ['kort', 'Kulturkort', 'Culture Map'], ['temaer', 'Temaer', 'Themes'], ['grupper', 'Grupper', 'Groups'], ['beslut', 'Beslutninger', 'Decisions']];
+  var D = null, RAA = null, EN = false;   // RAA er det, serveren sendte. D er det samme på det valgte sprog.
   var V = { fane: 'profil', team: '', rolle: '', tema: '', gruppe: 'team' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function pct(v) { return Math.round(v) + ' %'; }
+  function T(da, en) { return EN ? en : da; }
+  // Roller, anciennitet m.m. er gemt på dansk og oversættes kun, når de vises.
+  function vis(v) { return EN && RAA.en.vaerdier[v] || v; }
+  function pct(v) { return Math.round(v) + T(' %', '%'); }
+  function saetSprog(en) {
+    EN = !!(en && RAA.en);
+    D = Object.assign({}, RAA, EN ? RAA.en : {});
+    D.kulturer = RAA.kulturer.map(function (k) { return { id: k.id, da: k.da, en: k.en, kultur: EN ? k.en.toLowerCase() + ' culture' : k.kultur, navn: EN ? k.en : k.da }; });
+    D.temaer = RAA.temaer.map(function (x) { return { id: x.id, navn: EN ? x.en : x.da }; });
+    document.documentElement.lang = EN ? 'en' : 'da';
+    document.title = T('Kulturkortet · resultat', 'Culture Map · result');
+  }
+  function sprogNoegle() { return 'kk_vis_' + RAA.maaling.kode; }
   function kul(i) { return D.kulturer[i]; }
   function lav(s) { return String(s).toLowerCase(); }
   var LOGO = '<div class="logo" aria-label="miehs. consulting">miehs<span class="p">.</span><small>consulting</small></div>';
@@ -447,7 +470,7 @@ var KK = (function () {
   function kortSvg(o) {
     var L = !!o.lille, id = o.id || 'k', M = L ? 46 : 34, A = D.tekster.akser;
     var halo = ' paint-order="stroke" stroke="#FFFFFF" stroke-opacity=".85" stroke-width="4" stroke-linejoin="round"';
-    var g = '<svg viewBox="' + (-M) + ' ' + (-M) + ' ' + (500 + 2 * M) + ' ' + (500 + 2 * M) + '" role="img" aria-label="' + esc(o.aria || 'Kulturkortet') + '">';
+    var g = '<svg viewBox="' + (-M) + ' ' + (-M) + ' ' + (500 + 2 * M) + ' ' + (500 + 2 * M) + '" role="img" aria-label="' + esc(o.aria || T('Kulturkortet', 'The Culture Map')) + '">';
     g += '<defs><filter id="blur' + id + '" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="22"/></filter>' +
       '<marker id="akse' + id + '" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="' + (L ? 5 : 7) + '" markerHeight="' + (L ? 5 : 7) + '" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#6E5852"/></marker></defs>';
     PLADS.forEach(function (pl, i) {
@@ -461,12 +484,12 @@ var KK = (function () {
     g += '<text transform="translate(' + (L ? -18 : -15) + ' 250) rotate(-90)"' + at + '>' + esc(A.venstre) + '</text><text transform="translate(' + (L ? 518 : 515) + ' 250) rotate(90)"' + at + '>' + esc(A.hoejre) + '</text>';
     // Kulturernes navne
     PLADS.forEach(function (pl, i) {
-      var hoejre = pl[0], x = hoejre ? 484 : 16, an = hoejre ? ' text-anchor="end"' : '', T = D.tekster.kulturer[i];
-      if (L) { g += '<text x="' + x + '" y="' + (pl[1] ? 482 : 34) + '"' + an + ' font-size="25" font-weight="600" fill="#3A2520">' + esc(kul(i).da) + '</text>'; return; }
+      var hoejre = pl[0], x = hoejre ? 484 : 16, an = hoejre ? ' text-anchor="end"' : '', Q = D.tekster.kulturer[i];
+      if (L) { g += '<text x="' + x + '" y="' + (pl[1] ? 482 : 34) + '"' + an + ' font-size="25" font-weight="600" fill="#3A2520">' + esc(kul(i).navn) + '</text>'; return; }
       var y = pl[1] ? 446 : 34, maerker = (o.maerker || {})[i] || [];
-      g += '<text x="' + x + '" y="' + y + '"' + an + ' font-size="22" font-weight="600" fill="#3A2520">' + esc(kul(i).da) + '</text>';
-      g += '<text x="' + x + '" y="' + (y + 20) + '"' + an + ' font-size="14" fill="#3A2520">' + esc(T.motto) + '</text>';
-      g += '<text x="' + x + '" y="' + (y + 38) + '"' + an + ' font-size="13" fill="#6E5852">' + esc(T.stikord) + '</text>';
+      g += '<text x="' + x + '" y="' + y + '"' + an + ' font-size="22" font-weight="600" fill="#3A2520">' + esc(kul(i).navn) + '</text>';
+      g += '<text x="' + x + '" y="' + (y + 20) + '"' + an + ' font-size="14" fill="#3A2520">' + esc(Q.motto) + '</text>';
+      g += '<text x="' + x + '" y="' + (y + 38) + '"' + an + ' font-size="13" fill="#6E5852">' + esc(Q.stikord) + '</text>';
       maerker.forEach(function (m, n) {
         var b = m.length * 7 + 20, my = pl[1] ? y - 48 - n * 28 : y + 50 + n * 28, mx = hoejre ? 484 - b : 16;
         g += '<rect x="' + mx + '" y="' + my + '" width="' + b + '" height="23" rx="11.5" fill="#3A2520"/><text x="' + (mx + b / 2) + '" y="' + (my + 16) + '" text-anchor="middle" font-size="12.5" font-weight="500" fill="#F6F0EB">' + esc(m) + '</text>';
@@ -487,7 +510,7 @@ var KK = (function () {
     }
     if (j) {
       g += '<circle cx="' + j.x + '" cy="' + j.y + '" r="' + jr + '" fill="#3A2520" stroke="#FFFFFF" stroke-width="4"><title>' + esc(o.jerTip || '') + '</title></circle>';
-      if (!L && !o.prikker && !(o.smaa || []).length) g += '<text x="' + (j.x + 21) + '" y="' + (j.y + 5) + '" font-size="16" font-weight="600" fill="#3A2520"' + halo + '>' + 'Jer' + '</text>';
+      if (!L && !o.prikker && !(o.smaa || []).length) g += '<text x="' + (j.x + 21) + '" y="' + (j.y + 5) + '" font-size="16" font-weight="600" fill="#3A2520"' + halo + '>' + T('Jer', 'You') + '</text>';
     }
     if (o.prikker) {
       var pr = L ? 21 : 13;
@@ -499,7 +522,7 @@ var KK = (function () {
     }
     return g + '</svg>';
   }
-  function fordelingTip(a) { return a ? D.kulturer.map(function (k, i) { return k.da + ' ' + pct(a[i]); }).join(', ') : ''; }
+  function fordelingTip(a) { return a ? D.kulturer.map(function (k, i) { return k.navn + ' ' + pct(a[i]); }).join(', ') : ''; }
 
   // ---------- Data til de valgte filtre ----------
   function anonym() { return D.maaling.tilstand !== 'åben'; }
@@ -510,14 +533,16 @@ var KK = (function () {
   function forFaa(sv) { return anonym() && sv.length < KK.MIN_GRUPPE; }
 
   // ---------- Små byggeklodser ----------
-  function og(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' og ' + l[l.length - 1]; }
+  function og(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + T(' og ', ' and ') + l[l.length - 1]; }
   function stor(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
   function li(l) { return l.map(function (s) { return '<li>' + esc(s) + '</li>'; }).join(''); }
   function afsnit(titel, tekst) { return '<div class="afsnit"><h2>' + esc(titel) + '</h2>' + (tekst ? '<p>' + esc(tekst) + '</p>' : '') + '</div>'; }
   function faaSvar(sv, forst) {
     if (D.person && !forst) return '';
     if (sv.length >= 3) return '';
-    return '<p class="note">' + (D.person ? 'Det her er kulturen, som ' + esc(D.person) + ' oplever den. Andre på samme arbejdsplads kan se det anderledes, og det er værd at tale om.' : sv.length === 1 ? 'Bygger på ét svar. Det er ét menneskes oplevelse, og først når flere har svaret, er det jeres kultur.' : 'Bygger på kun ' + sv.length + ' svar. Læs det som et første indtryk.') + '</p>';
+    return '<p class="note">' + (D.person ? T('Det her er kulturen, som ' + esc(D.person) + ' oplever den. Andre på samme arbejdsplads kan se det anderledes, og det er værd at tale om.', 'This is the culture as ' + esc(D.person) + ' experiences it. Others at the same workplace may see it differently, and that is worth talking about.')
+      : sv.length === 1 ? T('Bygger på ét svar. Det er ét menneskes oplevelse, og først når flere har svaret, er det jeres kultur.', 'Based on one answer. It is one person’s experience, and it only becomes your culture once more people have answered.')
+      : T('Bygger på kun ' + sv.length + ' svar. Læs det som et første indtryk.', 'Based on only ' + sv.length + ' answers. Read it as a first impression.')) + '</p>';
   }
   function prik(i) { return '<i class="prik" style="background:' + FARVE[i] + '"></i>'; }
 
@@ -527,15 +552,20 @@ var KK = (function () {
     var teams = uniq(D.svar.map(function (r) { return r.team; }));
     var roller = uniq(D.svar.map(function (r) { return r.rolle; }));
     var f = '';
-    if (teams.length > 1) f += '<span class="lbl">Team</span>' + chip('team', '', 'Alle') + teams.map(function (t) { return chip('team', t, t); }).join('');
-    if (roller.length > 1) f += (f ? '<span class="sep"></span>' : '') + '<span class="lbl">Rolle</span>' + chip('rolle', '', 'Alle') + roller.map(function (t) { return chip('rolle', t, t); }).join('');
-    return (D.login ? '<p class="ingen-print" style="margin-bottom:18px"><a class="hj" href="./">← Alle målinger</a></p>' : '') + '<header><div class="id">' + LOGO + '<span class="streg"></span><div><b>' + esc(D.person || m.navn) + '</b><span class="hj">' + undertitel(sv) + '</span></div></div>' +
-      '<nav class="faner" aria-label="Skærme">' + FANER.filter(function (x) { return !(D.person && x[0] === 'grupper'); }).map(function (x) { return '<button data-fane="' + x[0] + '" aria-current="' + (V.fane === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</nav></header>' +
-      '<div class="filtre">' + f + '<button class="knap lys" id="pdf" style="margin-left:auto">Gem som PDF</button></div>' + indhold;
+    if (teams.length > 1) f += '<span class="lbl">Team</span>' + chip('team', '', T('Alle', 'All')) + teams.map(function (t) { return chip('team', t, vis(t)); }).join('');
+    if (roller.length > 1) f += (f ? '<span class="sep"></span>' : '') + '<span class="lbl">' + T('Rolle', 'Role') + '</span>' + chip('rolle', '', T('Alle', 'All')) + roller.map(function (t) { return chip('rolle', t, vis(t)); }).join('');
+    return (D.login ? '<p class="ingen-print" style="margin-bottom:18px"><a class="hj" href="./">' + T('← Alle målinger', '← All surveys') + '</a></p>' : '') + '<header><div class="id">' + LOGO + '<span class="streg"></span><div><b>' + esc(D.person || m.navn) + '</b><span class="hj">' + undertitel(sv) + '</span></div></div>' +
+      '<nav class="faner" aria-label="' + T('Skærme', 'Screens') + '">' + FANER.filter(function (x) { return !(D.person && x[0] === 'grupper'); }).map(function (x) { return '<button data-fane="' + x[0] + '" aria-current="' + (V.fane === x[0]) + '">' + T(x[1], x[2]) + '</button>'; }).join('') + '</nav></header>' +
+      '<div class="filtre">' + f + '<span class="hoejre">' + (RAA.en ? '<button class="knap lys" id="sprog" lang="' + T('en', 'da') + '">' + T('In English', 'På dansk') + '</button>' : '') + '<button class="knap lys" id="pdf">' + T('Gem som PDF', 'Save as PDF') + '</button></span></div>' + indhold;
   }
-  function undertitel(sv) { return D.person ? 'Personlig profil · ' + esc(m0()) : (anonym() ? 'Anonym' : 'Åben') + ' · ' + (D.maaling.opsaetning === 'individuel' ? 'individuel' : D.maaling.opsaetning === 'lederteam' ? 'lederteam' : 'hele organisationen') + ' · ' + sv.length + ' af ' + D.svar.length + ' svar' + (D.udeladt ? ' · ' + D.udeladt + ' holdt ude, fordi deres team har færre end 3 svar' : ''); }
+  function undertitel(sv) {
+    if (D.person) return T('Personlig profil', 'Personal profile') + ' · ' + esc(m0());
+    var o = D.maaling.opsaetning;
+    return (anonym() ? T('Anonym', 'Anonymous') : T('Åben', 'Open')) + ' · ' + (o === 'individuel' ? T('individuel', 'individual') : o === 'lederteam' ? T('lederteam', 'leadership team') : T('hele organisationen', 'the whole organisation')) + ' · ' +
+      sv.length + T(' af ', ' of ') + D.svar.length + T(' svar', ' answers') + (D.udeladt ? ' · ' + D.udeladt + T(' holdt ude, fordi deres team har færre end 3 svar', ' left out because their team has fewer than 3 answers') : '');
+  }
   // Én person kan ikke mangle en fælles kultur, så den overskrift er kun til flere svar.
-  function titel(p, kulturer, ingen) { return ingen && D.person ? { tekst: 'Kulturen er en blanding', em: 'blanding' } : KK.overskrift(p, kulturer, ingen); }
+  function titel(p, kulturer, ingen) { return ingen && D.person ? { tekst: T('Kulturen er en blanding', 'The culture is a blend'), em: T('blanding', 'blend') } : KK.overskrift(p, kulturer, ingen, EN); }
   function m0() { return D.maaling.navn; }
   function uniq(a) { var m = {}; a.forEach(function (x) { if (x) m[x] = 1; }); return Object.keys(m).sort(); }
   function chip(felt, v, tekst) { return '<button class="chip" data-felt="' + felt + '" data-v="' + esc(v) + '" aria-pressed="' + (V[felt] === v) + '">' + esc(tekst) + '</button>'; }
@@ -543,85 +573,85 @@ var KK = (function () {
   // ---------- Skærm 1: Profil ----------
   function skaermProfil(sv) {
     var temaer = temaIds(), p = KK.profil(sv, k2(), temaer);
-    if (!p.kerne) return tom('Der er ingen svar på kulturspørgsmålene endnu.');
+    if (!p.kerne) return tom(T('Der er ingen svar på kulturspørgsmålene endnu.', 'There are no answers to the culture questions yet.'));
     var grp = KK.grupper(sv, k2(), temaer, 'team', anonym());
     var ingen = KK.ingenFaelles(p, grp), o = titel(p, D.kulturer, ingen);
     var k = kul(p.top), k2nr = kul(p.nr2), pr = D.profiler[k.id], pr2 = D.profiler[k2nr.id];
     var X = D.tekster.profil[p.top], X2 = D.tekster.profil[p.nr2], sk = KK.skygger(sv);
     var to = p.blandet;
 
-    var ingenTxt = ingen ? '<article class="kort pudder"><h2>' + (D.person ? 'Ingen tydelig kernekultur' : 'Ingen fælles kernekultur') + '</h2><p>Svarene peger i flere retninger, og det er i sig selv et vigtigt fund. ' + esc(k.da) + ' fylder mest samlet set, så læs profilen som et tyngdepunkt og ikke som hele sandheden.</p>' +
-      (grp.some(function (g) { return g.profil && g.profil.kerne; }) ? '<ul>' + grp.filter(function (g) { return g.profil && g.profil.kerne; }).map(function (g) { return '<li><strong>' + esc(g.navn) + '</strong> er mest ' + lav(kul(g.profil.top).da) + '.</li>'; }).join('') + '</ul>' : '') + '</article>' : '';
+    var ingenTxt = ingen ? '<article class="kort pudder"><h2>' + (D.person ? T('Ingen tydelig kernekultur', 'No clear core culture') : T('Ingen fælles kernekultur', 'No shared core culture')) + '</h2><p>' + T('Svarene peger i flere retninger, og det er i sig selv et vigtigt fund. ' + esc(k.navn) + ' fylder mest samlet set, så læs profilen som et tyngdepunkt og ikke som hele sandheden.', 'The answers point in several directions, and that is an important finding in itself. ' + esc(k.navn) + ' is strongest overall, so read the profile as a centre of gravity and not as the whole truth.') + '</p>' +
+      (grp.some(function (g) { return g.profil && g.profil.kerne; }) ? '<ul>' + grp.filter(function (g) { return g.profil && g.profil.kerne; }).map(function (g) { return '<li><strong>' + esc(vis(g.navn)) + '</strong>' + T(' er mest ', ' is mostly ') + lav(kul(g.profil.top).navn) + '.</li>'; }).join('') + '</ul>' : '') + '</article>' : '';
     var par = D.tekster.par[[p.top, p.nr2].sort().join('-')];
-    var parTxt = to || p.kerne[p.nr2] >= 25 ? '<article class="kort pudder"><span class="label">De to, der fylder mest</span><h2 style="margin-top:8px">' + esc(par.titel) + '</h2><p>' + esc(par.tekst) + '</p><p><strong>Hold øje med:</strong> ' + esc(par.pas) + '</p></article>' : '';
+    var parTxt = to || p.kerne[p.nr2] >= 25 ? '<article class="kort pudder"><span class="label">' + T('De to, der fylder mest', 'The two strongest cultures') + '</span><h2 style="margin-top:8px">' + esc(par.titel) + '</h2><p>' + esc(par.tekst) + '</p><p><strong>' + T('Hold øje med:', 'Watch out for:') + '</strong> ' + esc(par.pas) + '</p></article>' : '';
 
     function facet(titel, a, b) {
-      return '<article class="kort"><h3>' + titel + '</h3>' + (to ? '<p><strong>' + k.da + ':</strong> ' + esc(a) + '</p><p><strong>' + k2nr.da + ':</strong> ' + esc(b) + '</p>' : '<p>' + esc(a) + '</p>') + '</article>';
+      return '<article class="kort"><h3>' + titel + '</h3>' + (to ? '<p><strong>' + k.navn + ':</strong> ' + esc(a) + '</p><p><strong>' + k2nr.navn + ':</strong> ' + esc(b) + '</p>' : '<p>' + esc(a) + '</p>') + '</article>';
     }
-    var facetter = facet('I hverdagen', pr.hverdag, pr2.hverdag) + facet('Ledelse', pr.ledelse, pr2.ledelse) + facet('Beslutninger', pr.beslutninger, pr2.beslutninger) +
-      facet('Magt', pr.magt, pr2.magt) + facet('Forandring', pr.forandring, pr2.forandring) + facet('Når I er uenige', X.uenige, X2.uenige) + facet('Hvem trives her?', X.trives, X2.trives);
+    var facetter = facet(T('I hverdagen', 'Day to day'), pr.hverdag, pr2.hverdag) + facet(T('Ledelse', 'Leadership'), pr.ledelse, pr2.ledelse) + facet(T('Beslutninger', 'Decisions'), pr.beslutninger, pr2.beslutninger) +
+      facet(T('Magt', 'Power'), pr.magt, pr2.magt) + facet(T('Forandring', 'Change'), pr.forandring, pr2.forandring) + facet(T('Når I er uenige', 'When you disagree'), X.uenige, X2.uenige) + facet(T('Hvem trives her?', 'Who thrives here?'), X.trives, X2.trives);
 
     var skyg = sk.top2.map(function (s) {
       var q = D.spoergsmaal.filter(function (x) { return x.id === s.id; })[0];
-      return '<li><strong>' + esc(q ? stor(q.o[s.kultur][0].replace(/^…\s*/, '')) : '') + '</strong> <span style="opacity:.75">(' + (sv.length < 3 ? 'jeres eget svar' : pct(s.andel) + ' peger på det') + ')</span></li>';
+      return '<li><strong>' + esc(q ? stor(q.o[s.kultur][EN ? 1 : 0].replace(/^…\s*/, '')) : '') + '</strong> <span style="opacity:.75">(' + (sv.length < 3 ? T('jeres eget svar', 'your own answer') : pct(s.andel) + T(' peger på det', ' point to it')) + ')</span></li>';
     }).join('');
     var ud = KK.udskillere(p, temaer).filter(function (u) { return u.slags === 'top'; });
-    var linjer = ud.map(function (u) { return '<li><strong>' + esc(temaNavn(u.tema).da) + '</strong> er mest ' + lav(kul(u.kultur).da) + '.</li>'; });
-    grp.filter(function (g) { return g.profil && g.profil.kerne && g.profil.top !== p.top; }).forEach(function (g) { linjer.push('<li><strong>' + esc(g.navn) + '</strong> er mest ' + lav(kul(g.profil.top).da) + '.</li>'); });
+    var linjer = ud.map(function (u) { return '<li><strong>' + esc(temaNavn(u.tema).navn) + '</strong>' + T(' er mest ', ': mostly ') + lav(kul(u.kultur).navn) + '.</li>'; });
+    grp.filter(function (g) { return g.profil && g.profil.kerne && g.profil.top !== p.top; }).forEach(function (g) { linjer.push('<li><strong>' + esc(vis(g.navn)) + '</strong>' + T(' er mest ', ' is mostly ') + lav(kul(g.profil.top).navn) + '.</li>'); });
     var raad = X.raad.concat(to ? X2.raad.slice(0, 2) : []);
     var aabne = sv.map(function (r) { return r.aabent; }).filter(String);
 
-    return '<section class="skaerm"><span class="label">' + (D.person ? 'Personlig kulturprofil' : 'Jeres kulturprofil') + '</span><div class="top">' + h1(o.tekst, o.em) + (ingen ? '' : '<p class="motto">“' + esc(pr.motto) + '.”</p>') + '</div>' +
-      (ingen ? faaSvar(sv, true) + '<div class="stak">' + ingenTxt + '</div>' + afsnit(k.da + ' fylder mest', '') + '<div class="laes" style="margin-top:0">' : '<div class="laes">') + '<p class="lead">' + esc(pr.kort) + '</p><p>' + esc(X.lang) + '</p></div>' + (ingen ? '' : faaSvar(sv, true)) +
+    return '<section class="skaerm"><span class="label">' + (D.person ? T('Personlig kulturprofil', 'Personal culture profile') : T('Jeres kulturprofil', 'Your culture profile')) + '</span><div class="top">' + h1(o.tekst, o.em) + (ingen ? '' : '<p class="motto">“' + esc(pr.motto) + '.”</p>') + '</div>' +
+      (ingen ? faaSvar(sv, true) + '<div class="stak">' + ingenTxt + '</div>' + afsnit(k.navn + T(' fylder mest', ' is strongest'), '') + '<div class="laes" style="margin-top:0">' : '<div class="laes">') + '<p class="lead">' + esc(pr.kort) + '</p><p>' + esc(X.lang) + '</p></div>' + (ingen ? '' : faaSvar(sv, true)) +
       '<div class="stak">' + parTxt + '</div>' +
-      afsnit('Sådan er det at være her', to ? 'I er en blanding, så her kan du læse om begge kulturer. Spørg jer selv, hvornår I er den ene, og hvornår I er den anden.' : 'Kender I det? Det, der ikke passer, er mindst lige så interessant at tale om.') +
+      afsnit(T('Sådan er det at være her', 'What it is like to be here'), to ? T('I er en blanding, så her kan du læse om begge kulturer. Spørg jer selv, hvornår I er den ene, og hvornår I er den anden.', 'You are a blend, so here you can read about both cultures. Ask yourselves when you are one, and when you are the other.') : T('Kender I det? Det, der ikke passer, er mindst lige så interessant at tale om.', 'Do you recognise it? What does not fit is at least as interesting to talk about.')) +
       '<div class="spalter">' + facetter + '</div>' +
-      afsnit('Styrker og faldgruber', 'De fleste faldgruber er en styrke, der er blevet for meget af det gode.') +
-      '<div class="to-lige"><article class="kort"><h3>Det kan en ' + k.kultur + '</h3><ul>' + li(pr.styrker) + '</ul></article><article class="kort"><h3>Her kan det tippe over</h3><ul>' + li(pr.skygger) + '</ul></article></div>' +
-      (skyg ? '<article class="kort moerk"><h3>Det mærker I selv mest</h3><ul>' + skyg + '</ul></article>' : '') +
-      afsnit('Sådan leder du her', 'Små ting, du kan begynde på med det samme.') +
-      '<div class="to-lige"><article class="kort"><h3>Gode råd til dig som leder</h3><ol class="trin">' + li(raad) + '</ol></article><article class="kort pudder"><h3>Det kan I låne fra de andre kulturer</h3><p>' + esc(pr.laan) + '</p></article></div>' +
-      (linjer.length ? '<article class="kort"><h3>Her er I noget andet end jeres kernekultur</h3><ul>' + linjer.join('') + '</ul><p class="hj">Se, hvad det betyder, under Temaer' + (D.person ? '' : ' og Grupper') + '.</p></article>' : '') +
-      '<article class="kort"><h3>Tal om det sammen</h3><ul>' + li(D.workshop) + '</ul></article>' +
-      (aabne.length ? '<div class="afsnit"><h2>Det ville I ændre</h2><p>Svarene på “Hvis du kunne ændre én ting ved måden, vi arbejder på”.</p></div><div class="svar">' + aabne.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</div>' : '') + '</section>';
+      afsnit(T('Styrker og faldgruber', 'Strengths and pitfalls'), T('De fleste faldgruber er en styrke, der er blevet for meget af det gode.', 'Most pitfalls are a strength that has become too much of a good thing.')) +
+      '<div class="to-lige"><article class="kort"><h3>' + T('Det kan en ', 'What works well in a ') + k.kultur + '</h3><ul>' + li(pr.styrker) + '</ul></article><article class="kort"><h3>' + T('Her kan det tippe over', 'Where it can tip over') + '</h3><ul>' + li(pr.skygger) + '</ul></article></div>' +
+      (skyg ? '<article class="kort moerk"><h3>' + T('Det mærker I selv mest', 'What you notice most yourselves') + '</h3><ul>' + skyg + '</ul></article>' : '') +
+      afsnit(T('Sådan leder du her', 'How to lead here'), T('Små ting, du kan begynde på med det samme.', 'Small things you can start on right away.')) +
+      '<div class="to-lige"><article class="kort"><h3>' + T('Gode råd til dig som leder', 'Advice for you as a leader') + '</h3><ol class="trin">' + li(raad) + '</ol></article><article class="kort pudder"><h3>' + T('Det kan I låne fra de andre kulturer', 'What you can borrow from the other cultures') + '</h3><p>' + esc(pr.laan) + '</p></article></div>' +
+      (linjer.length ? '<article class="kort"><h3>' + T('Her er I noget andet end jeres kernekultur', 'Where you differ from your core culture') + '</h3><ul>' + linjer.join('') + '</ul><p class="hj">' + T('Se, hvad det betyder, under Temaer', 'See what it means under Themes') + (D.person ? '' : T(' og Grupper', ' and Groups')) + '.</p></article>' : '') +
+      '<article class="kort"><h3>' + T('Tal om det sammen', 'Talk about it together') + '</h3><ul>' + li(D.workshop) + '</ul></article>' +
+      (aabne.length ? '<div class="afsnit"><h2>' + T('Det ville I ændre', 'What you would change') + '</h2><p>' + T('Svarene på “Hvis du kunne ændre én ting ved måden, vi arbejder på”.', 'The answers to “If you could change one thing about how we work”.') + '</p></div><div class="svar">' + aabne.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</div>' : '') + '</section>';
   }
 
   // ---------- Skærm 2: Kulturkort ----------
   function skaermKort(sv) {
     var temaer = V.tema ? [V.tema] : temaIds();
     var p = KK.profil(sv, k2(), temaer);
-    if (!p.kerne) return tom('Der er ingen svar på kulturspørgsmålene endnu.');
+    if (!p.kerne) return tom(T('Der er ingen svar på kulturspørgsmålene endnu.', 'There are no answers to the culture questions yet.'));
     var ingen = !V.tema && KK.ingenFaelles(p, KK.grupper(sv, k2(), temaIds(), 'team', anonym()));
     var prikker = KK.personer(sv, k2(), temaer), en = KK.enighed(prikker), sk = KK.skygger(sv), r = KK.rang(p.kerne);
-    var tm = V.tema ? temaNavn(V.tema) : null, a = lav(kul(p.top).da), b = lav(kul(p.nr2).da);
-    var o = tm ? { tekst: tm.da + ': mest ' + a, em: a } : ingen ? titel(p, D.kulturer, true)
-      : p.blandet ? { tekst: 'I ligger mellem ' + a + ' og ' + b, em: a + ' og ' + b } : { tekst: 'I ligger mest i ' + a, em: a };
-    var enig = !en ? '' : en.niveau === 'høj' ? 'Prikkerne ligger tæt, så I oplever kulturen ret ens.' : en.niveau === 'middel' ? 'Prikkerne er spredt lidt, så I oplever ikke kulturen helt ens.' : 'Prikkerne ligger spredt, så I oplever kulturen meget forskelligt. Det er værd at tale om.';
+    var tm = V.tema ? temaNavn(V.tema) : null, a = lav(kul(p.top).navn), b = lav(kul(p.nr2).navn);
+    var o = tm ? { tekst: tm.navn + T(': mest ', ': mostly ') + a, em: a } : ingen ? titel(p, D.kulturer, true)
+      : p.blandet ? { tekst: T('I ligger mellem ', 'You are between ') + a + T(' og ', ' and ') + b, em: a + T(' og ', ' and ') + b } : { tekst: T('I ligger mest i ', 'You are mostly in ') + a, em: a };
+    var enig = !en ? '' : en.niveau === 'høj' ? T('Prikkerne ligger tæt, så I oplever kulturen ret ens.', 'The dots are close together, so you experience the culture much the same way.') : en.niveau === 'middel' ? T('Prikkerne er spredt lidt, så I oplever ikke kulturen helt ens.', 'The dots are a little spread out, so you do not experience the culture in quite the same way.') : T('Prikkerne ligger spredt, så I oplever kulturen meget forskelligt. Det er værd at tale om.', 'The dots are spread out, so you experience the culture very differently. That is worth talking about.');
     var maerker = {};
-    if (!tm && sk.sagt != null) (maerker[sk.sagt] = maerker[sk.sagt] || []).push('Det, I siger, I er');
-    if (!tm && sk.savnet != null) (maerker[sk.savnet] = maerker[sk.savnet] || []).push('Det, I savner mest');
+    if (!tm && sk.sagt != null) (maerker[sk.sagt] = maerker[sk.sagt] || []).push(T('Det, I siger, I er', 'What you say you are'));
+    if (!tm && sk.savnet != null) (maerker[sk.savnet] = maerker[sk.savnet] || []).push(T('Det, I savner mest', 'What you lack most'));
     var sagt = '';
-    if (!tm && sk.sagt != null) sagt = '<article class="kort pudder"><h3>Det, I siger, og det, I gør</h3><p>' + (sk.sagt === p.top
-      ? 'Udadtil beskriver I jer som ' + lav(kul(sk.sagt).da) + ', og det er også det, svarene viser. Det hænger sammen.'
-      : 'Udadtil beskriver I jer som <strong>' + lav(kul(sk.sagt).da) + '</strong>, men svarene viser mest <strong>' + a + '</strong>. Nye kolleger kan opleve, at de får noget andet, end de blev lovet.') +
-      (sk.savnet != null ? '</p><p>' + (sk.savnet === p.top ? 'I savner mest endnu mere ' + lav(kul(sk.savnet).da) + ', selvom det allerede fylder mest.' : 'Det, I savner mest, er ' + lav(kul(sk.savnet).da) + '.') : '') + '</p></article>';
-    var temaTxt = tm ? '<article class="kort pudder"><h3>Hvad betyder det?</h3><p>' + esc(D.tekster.temaer[V.tema].tekst[p.top]) + '</p></article>' : '';
-    var knapper = '<div class="ingen-print chips"><button class="chip" data-felt="tema" data-v="" aria-pressed="' + (!V.tema) + '">Alle temaer</button>' + temaIds().map(function (id) { return chip('tema', id, temaNavn(id).da); }).join('') + '</div>';
-    var roller = p.blandet ? ['Fylder mest', 'Fylder næsten lige så meget', 'Fylder lidt', 'Fylder mindst'] : ['Fylder mest', 'Fylder næstmest', 'Fylder lidt', 'Fylder mindst'];
-    if (!tm && !ingen) { roller[0] = 'Jeres kernekultur'; }
+    if (!tm && sk.sagt != null) sagt = '<article class="kort pudder"><h3>' + T('Det, I siger, og det, I gør', 'What you say and what you do') + '</h3><p>' + (sk.sagt === p.top
+  ? T('Udadtil beskriver I jer som ' + lav(kul(sk.sagt).navn) + ', og det er også det, svarene viser. Det hænger sammen.', 'To the outside world, you describe yourselves as a ' + kul(sk.sagt).kultur + ', and that is also what the answers show. The two match.')
+      : T('Udadtil beskriver I jer som <strong>' + lav(kul(sk.sagt).navn) + '</strong>, men svarene viser mest <strong>' + a + '</strong>. Nye kolleger kan opleve, at de får noget andet, end de blev lovet.', 'To the outside world, you describe yourselves as a <strong>' + kul(sk.sagt).kultur + '</strong>, but the answers mostly show <strong>' + a + '</strong>. New colleagues may find that they get something other than what they were promised.')) +
+      (sk.savnet != null ? '</p><p>' + (sk.savnet === p.top ? T('I savner mest endnu mere ' + lav(kul(sk.savnet).navn) + ', selvom det allerede fylder mest.', 'What you lack most is even more ' + lav(kul(sk.savnet).navn) + ', although it is already your strongest culture.') : T('Det, I savner mest, er ' + lav(kul(sk.savnet).navn) + '.', 'What you lack most is ' + lav(kul(sk.savnet).navn) + '.')) : '') + '</p></article>';
+    var temaTxt = tm ? '<article class="kort pudder"><h3>' + T('Hvad betyder det?', 'What does it mean?') + '</h3><p>' + esc(D.tekster.temaer[V.tema].tekst[p.top]) + '</p></article>' : '';
+    var knapper = '<div class="ingen-print chips"><button class="chip" data-felt="tema" data-v="" aria-pressed="' + (!V.tema) + '">' + T('Alle temaer', 'All themes') + '</button>' + temaIds().map(function (id) { return chip('tema', id, temaNavn(id).navn); }).join('') + '</div>';
+    var roller = p.blandet ? [T('Fylder mest', 'Strongest'), T('Fylder næsten lige så meget', 'Almost as strong'), T('Fylder lidt', 'Less present'), T('Fylder mindst', 'Weakest')] : [T('Fylder mest', 'Strongest'), T('Fylder næstmest', 'Second strongest'), T('Fylder lidt', 'Less present'), T('Fylder mindst', 'Weakest')];
+    if (!tm && !ingen) { roller[0] = T('Jeres kernekultur', 'Your core culture'); }
     var felt = ['kerne', 'staerk', 'lidt', 'mindst'];
     var fire = r.map(function (i, n) {
-      var T = D.tekster.kulturer[i];
-      return '<article class="kort kultur"><div class="hoved">' + prik(i) + '<h3>' + kul(i).da + '</h3><span class="maerke' + (n ? ' svag' : '') + '">' + roller[n] + ' · ' + pct(p.kerne[i]) + '</span></div><p>' + esc(T.hvad) + '</p>' +
-        (tm || (ingen && !n) ? '' : '<p><strong>Hos jer:</strong> ' + esc(T[felt[n]]) + '</p>') + '</article>';
+      var Q = D.tekster.kulturer[i];
+      return '<article class="kort kultur"><div class="hoved">' + prik(i) + '<h3>' + kul(i).navn + '</h3><span class="maerke' + (n ? ' svag' : '') + '">' + roller[n] + ' · ' + pct(p.kerne[i]) + '</span></div><p>' + esc(Q.hvad) + '</p>' +
+        (tm || (ingen && !n) ? '' : '<p><strong>' + T('Hos jer:', 'In your case:') + '</strong> ' + esc(Q[felt[n]]) + '</p>') + '</article>';
     }).join('');
-    return '<section class="skaerm"><div class="to"><div class="tekst"><span class="label">Hvor ligger vi?</span>' + h1(o.tekst, o.em) +
+    return '<section class="skaerm"><div class="to"><div class="tekst"><span class="label">' + T('Hvor ligger vi?', 'Where are we?') + '</span>' + h1(o.tekst, o.em) +
       (enig ? '<p class="lead">' + enig + '</p>' : '') + faaSvar(sv) + sagt + temaTxt + knapper + '</div>' +
-      '<div class="billede"><div class="kort">' + kortSvg({ id: 'k', jer: p.pos, jerTip: 'Jer: ' + fordelingTip(p.kerne), sky: en ? en.afstand : 0, maerker: maerker,
-        smaa: prikker.length > 1 ? prikker.map(function (d) { return { pos: d.pos, tip: (d.navn ? d.navn + ': ' : '') + kul(d.top).da }; }) : [] }) +
-      (prikker.length > 1 ? '<p class="forklar"><span><i class="tegn fyldt"></i>Jer samlet</span><span><i class="tegn smaa"></i>Ét svar</span></p>' : '') + '<p class="hj">Den store prik er et gennemsnit af alle svar. Jo tættere på midten, jo mere blandet er kulturen.</p></div></div></div>' +
-      '<div class="afsnit"><h2>Sådan læser du akserne</h2><p>' + esc(D.tekster.akser.forklaring) + '</p></div>' +
-      afsnit('De fire kulturer ' + (tm ? 'på dette tema' : 'hos jer'), 'Alle fire findes i alle organisationer. Forskellen er, hvor meget de fylder. Ingen af dem er bedre end de andre.') +
+      '<div class="billede"><div class="kort">' + kortSvg({ id: 'k', jer: p.pos, jerTip: T('Jer: ', 'You: ') + fordelingTip(p.kerne), sky: en ? en.afstand : 0, maerker: maerker,
+        smaa: prikker.length > 1 ? prikker.map(function (d) { return { pos: d.pos, tip: (d.navn ? d.navn + ': ' : '') + kul(d.top).navn }; }) : [] }) +
+      (prikker.length > 1 ? '<p class="forklar"><span><i class="tegn fyldt"></i>' + T('Jer samlet', 'All of you') + '</span><span><i class="tegn smaa"></i>' + T('Ét svar', 'One answer') + '</span></p>' : '') + '<p class="hj">' + T('Den store prik er et gennemsnit af alle svar. Jo tættere på midten, jo mere blandet er kulturen.', 'The large dot is an average of all answers. The closer to the centre, the more mixed the culture.') + '</p></div></div></div>' +
+      '<div class="afsnit"><h2>' + T('Sådan læser du akserne', 'How to read the axes') + '</h2><p>' + esc(D.tekster.akser.forklaring) + '</p></div>' +
+      afsnit(T('De fire kulturer ', 'The four cultures ') + (tm ? T('på dette tema', 'on this theme') : T('hos jer', 'in your case')), T('Alle fire findes i alle organisationer. Forskellen er, hvor meget de fylder. Ingen af dem er bedre end de andre.', 'All four exist in every organisation. The difference is how strong each one is. None of them is better than the others.')) +
       '<div class="to-lige">' + fire + '</div></section>';
   }
 
@@ -629,32 +659,33 @@ var KK = (function () {
   function enighedTekst(sv, id) {
     var e = KK.enigeOm(sv, k2(), [id]);
     if (e.n < 2) return '';
-    var x = lav(kul(e.top).da);
-    return '<p class="enig"><strong>Ser I det ens?</strong> ' + (e.ens === e.n ? 'Ja, alle ' + e.n + ' har ' + x + ' øverst.' : e.ens / e.n >= .6 ? 'Stort set. ' + e.ens + ' af ' + e.n + ' har ' + x + ' øverst.' : 'Nej, kun ' + e.ens + ' af ' + e.n + ' har ' + x + ' øverst.') + '</p>';
+    var x = lav(kul(e.top).navn);
+    return '<p class="enig"><strong>' + T('Ser I det ens?', 'Do you see it the same way?') + '</strong> ' + (e.ens === e.n ? T('Ja, alle ' + e.n + ' har ' + x + ' øverst.', 'Yes, all ' + e.n + ' have ' + x + ' on top.')
+      : e.ens / e.n >= .6 ? T('Stort set. ' + e.ens + ' af ' + e.n + ' har ' + x + ' øverst.', 'Mostly. ' + e.ens + ' of ' + e.n + ' have ' + x + ' on top.') : T('Nej, kun ' + e.ens + ' af ' + e.n + ' har ' + x + ' øverst.', 'No, only ' + e.ens + ' of ' + e.n + (e.ens === 1 ? ' has ' : ' have ') + x + ' on top.')) + '</p>';
   }
   function skaermTemaer(sv) {
     var ids = temaIds(), p = KK.profil(sv, k2(), ids);
-    if (!p.kerne) return tom('Der er ingen svar på kulturspørgsmålene endnu.');
+    if (!p.kerne) return tom(T('Der er ingen svar på kulturspørgsmålene endnu.', 'There are no answers to the culture questions yet.'));
     ids = ids.filter(function (id) { return p.tema[id]; });
-    var ud = KK.udskillere(p, ids), udM = {}, kerne = lav(kul(p.top).da);
+    var ud = KK.udskillere(p, ids), udM = {}, kerne = lav(kul(p.top).navn);
     ud.forEach(function (u) { udM[u.tema] = u; });
     var andre = ud.filter(function (u) { return u.slags === 'top'; });
     var samme = ids.filter(function (id) { return !udM[id] || udM[id].slags !== 'top'; });
-    var o = andre.length ? { tekst: 'I er en ' + kul(p.top).kultur + ', men ikke på alle temaer', em: 'ikke på alle' } : { tekst: 'I er en ' + kul(p.top).kultur + ' på alle temaer', em: 'alle' };
-    if (KK.ingenFaelles(p, KK.grupper(sv, k2(), ids, 'team', anonym()))) o = andre.length ? { tekst: 'I skifter kultur fra tema til tema', em: 'skifter' } : { tekst: 'Mest ' + kerne + ' på alle temaer, men teamene er forskellige', em: 'forskellige' };
-    var opsum = '<article class="kort pudder"><h2>Det korte svar</h2><p>Samlet set fylder <strong>' + kerne + '</strong> mest hos jer. ' +
-      (andre.length ? (samme.length ? 'Den fylder også mest på ' + samme.length + ' af ' + ids.length + ' temaer: ' + esc(lav(og(samme.map(function (id) { return temaNavn(id).da; })))) + '.' : 'Men den fylder ikke mest på nogen af de enkelte temaer. Det er et tegn på, at I er en blanding.') + '</p><p>Her er I noget andet:</p><ul>' +
-        andre.map(function (u) { return '<li><strong>' + esc(temaNavn(u.tema).da) + '</strong> er mest ' + lav(kul(u.kultur).da) + '.</li>'; }).join('') + '</ul><p>Det er ikke forkert at skille sig ud. Men folk møder en anden kultur her end i resten af arbejdet. Spørg jer selv: Er det et bevidst valg, eller er det bare blevet sådan?</p>'
-        : 'Den fylder mest på alle ' + ids.length + ' temaer. Folk møder den samme kultur, uanset hvad det handler om. Det er nemt at navigere i, men I har også de samme blinde vinkler overalt.</p>') + '</article>';
+    var o = andre.length ? { tekst: T('I er en ', 'You are a ') + kul(p.top).kultur + T(', men ikke på alle temaer', ', but not on every theme'), em: T('ikke på alle', 'not on every') } : { tekst: T('I er en ', 'You are a ') + kul(p.top).kultur + T(' på alle temaer', ' on every theme'), em: T('alle', 'every') };
+    if (KK.ingenFaelles(p, KK.grupper(sv, k2(), ids, 'team', anonym()))) o = andre.length ? { tekst: T('I skifter kultur fra tema til tema', 'Your culture shifts from theme to theme'), em: T('skifter', 'shifts') } : { tekst: T('Mest ', 'Mostly ') + kerne + T(' på alle temaer, men teamene er forskellige', ' on every theme, but the teams differ'), em: T('forskellige', 'differ') };
+    var opsum = '<article class="kort pudder"><h2>' + T('Det korte svar', 'The short answer') + '</h2><p>' + T('Samlet set fylder <strong>' + kerne + '</strong> mest hos jer. ', 'Overall, <strong>' + kerne + '</strong> is your strongest culture. ') +
+      (andre.length ? (samme.length ? T('Den fylder også mest på ' + samme.length + ' af ' + ids.length + ' temaer: ', 'It is also strongest on ' + samme.length + ' of ' + ids.length + ' themes: ') + esc(lav(og(samme.map(function (id) { return temaNavn(id).navn; })))) + '.' : T('Men den fylder ikke mest på nogen af de enkelte temaer. Det er et tegn på, at I er en blanding.', 'But it is not strongest on any single theme. That is a sign that you are a blend.')) + '</p><p>' + T('Her er I noget andet:', 'Here you are something else:') + '</p><ul>' +
+        andre.map(function (u) { return '<li><strong>' + esc(temaNavn(u.tema).navn) + '</strong>' + T(' er mest ', ': mostly ') + lav(kul(u.kultur).navn) + '.</li>'; }).join('') + '</ul><p>' + T('Det er ikke forkert at skille sig ud. Men folk møder en anden kultur her end i resten af arbejdet. Spørg jer selv: Er det et bevidst valg, eller er det bare blevet sådan?', 'There is nothing wrong with standing out. But people meet a different culture here than in the rest of their work. Ask yourselves: Is it a deliberate choice, or did it just turn out that way?') + '</p>'
+        : T('Den fylder mest på alle ' + ids.length + ' temaer. Folk møder den samme kultur, uanset hvad det handler om. Det er nemt at navigere i, men I har også de samme blinde vinkler overalt.', 'It is strongest on all ' + ids.length + ' themes. People meet the same culture whatever it is about. That is easy to navigate, but you also have the same blind spots everywhere.') + '</p>') + '</article>';
     var kort = ids.map(function (id) {
-      var a = p.tema[id], tm = temaNavn(id), u = udM[id], r = KK.rang(a), T = D.tekster.temaer[id], anden = u && u.slags === 'top';
-      return '<article class="kort tema' + (anden ? ' ud' : '') + '"><div class="tekstdel"><h3>' + esc(tm.da) + '</h3><p class="hj">' + esc(T.spoerger) + '</p></div>' +
-        '<div class="kortdel">' + kortSvg({ id: 't' + id, lille: true, jer: p.pos, jerTip: 'Jeres kernekultur', tema: KK.xy(a), tip: tm.da + ': ' + fordelingTip(a), aria: tm.da + ': ' + fordelingTip(a) }) + '</div>' +
-        '<div class="tekstdel">' + (anden ? '<span class="maerke">Anderledes end kernekulturen</span>' : '') + '<p><strong>Mest ' + lav(kul(r[0]).da) + ', dernæst ' + lav(kul(r[1]).da) + '.</strong> ' + esc(T.tekst[r[0]]) + '</p>' +
-        (u && !anden ? '<p>' + esc(kul(u.kultur).da) + ' fylder ' + (u.slags === 'mere' ? 'en del mere' : 'en del mindre') + ' her end ellers hos jer.</p>' : '') + enighedTekst(sv, id) + '</div></article>';
+      var a = p.tema[id], tm = temaNavn(id), u = udM[id], r = KK.rang(a), Q = D.tekster.temaer[id], anden = u && u.slags === 'top';
+      return '<article class="kort tema' + (anden ? ' ud' : '') + '"><div class="tekstdel"><h3>' + esc(tm.navn) + '</h3><p class="hj">' + esc(Q.spoerger) + '</p></div>' +
+        '<div class="kortdel">' + kortSvg({ id: 't' + id, lille: true, jer: p.pos, jerTip: T('Jeres kernekultur', 'Your core culture'), tema: KK.xy(a), tip: tm.navn + ': ' + fordelingTip(a), aria: tm.navn + ': ' + fordelingTip(a) }) + '</div>' +
+        '<div class="tekstdel">' + (anden ? '<span class="maerke">' + T('Anderledes end kernekulturen', 'Different from the core culture') + '</span>' : '') + '<p><strong>' + T('Mest ', 'Mostly ') + lav(kul(r[0]).navn) + T(', dernæst ', ', then ') + lav(kul(r[1]).navn) + '.</strong> ' + esc(Q.tekst[r[0]]) + '</p>' +
+        (u && !anden ? '<p>' + esc(kul(u.kultur).navn) + T(' fylder ', ' is ') + (u.slags === 'mere' ? T('en del mere', 'quite a bit stronger') : T('en del mindre', 'quite a bit weaker')) + T(' her end ellers hos jer.', ' here than elsewhere in your culture.') + '</p>' : '') + enighedTekst(sv, id) + '</div></article>';
     }).join('');
-    return '<section class="skaerm"><span class="label">Er vi de samme overalt?</span><div class="top">' + h1(o.tekst, o.em) + '</div>' + faaSvar(sv) + '<div class="stak">' + opsum + '</div>' +
-      '<div class="afsnit"><h2>Tema for tema</h2><p class="forklar"><span><i class="tegn fyldt"></i>Jeres kernekultur, samme sted på alle kort</span><span><i class="tegn ring"></i>Hvor I ligger på netop dette tema</span></p><p>Jo længere der er mellem prikken og ringen, jo mere skiller temaet sig ud.</p></div>' +
+    return '<section class="skaerm"><span class="label">' + T('Er vi de samme overalt?', 'Are we the same everywhere?') + '</span><div class="top">' + h1(o.tekst, o.em) + '</div>' + faaSvar(sv) + '<div class="stak">' + opsum + '</div>' +
+      '<div class="afsnit"><h2>' + T('Tema for tema', 'Theme by theme') + '</h2><p class="forklar"><span><i class="tegn fyldt"></i>' + T('Jeres kernekultur, samme sted på alle kort', 'Your core culture, in the same place on every map') + '</span><span><i class="tegn ring"></i>' + T('Hvor I ligger på netop dette tema', 'Where you are on this particular theme') + '</span></p><p>' + T('Jo længere der er mellem prikken og ringen, jo mere skiller temaet sig ud.', 'The further the dot is from the ring, the more the theme stands out.') + '</p></div>' +
       '<div class="gitter">' + kort + '</div></section>';
   }
 
@@ -662,10 +693,10 @@ var KK = (function () {
   var GFARVE = [['#A86F69', '#FFFFFF'], ['#FFFFFF', '#3A2520'], ['#EBCFCB', '#3A2520'], ['#6E5852', '#FFFFFF']];
   function skaermGrupper(sv) {
     var temaer = temaIds(), p = KK.profil(sv, k2(), temaer);
-    if (!p.kerne) return tom('Der er ingen svar på kulturspørgsmålene endnu.');
-    var felter = [['team', 'Team'], ['rolle', 'Rolle'], ['anciennitet', 'Anciennitet'], ['lokation', 'Lokation']].filter(function (f) { return uniq(sv.map(function (r) { return r[f[0]]; })).length > 0; });
-    if (!anonym()) felter.unshift(['navn', 'Personer']);
-    if (!felter.length) return tom('Målingen har ingen grupper at dele op efter.');
+    if (!p.kerne) return tom(T('Der er ingen svar på kulturspørgsmålene endnu.', 'There are no answers to the culture questions yet.'));
+    var felter = [['team', 'Team'], ['rolle', T('Rolle', 'Role')], ['anciennitet', T('Anciennitet', 'Seniority')], ['lokation', T('Lokation', 'Location')]].filter(function (f) { return uniq(sv.map(function (r) { return r[f[0]]; })).length > 0; });
+    if (!anonym()) felter.unshift(['navn', T('Personer', 'People')]);
+    if (!felter.length) return tom(T('Målingen har ingen grupper at dele op efter.', 'This survey has no groups to split by.'));
     if (!felter.some(function (f) { return f[0] === V.gruppe; })) V.gruppe = felter[0][0];
     var person = V.gruppe === 'navn';
     var grp = KK.grupper(sv, k2(), temaer, V.gruppe, anonym());
@@ -674,15 +705,15 @@ var KK = (function () {
     var fjernest = null, afst = 0;
     synlige.forEach(function (g) { var d = Math.sqrt(Math.pow(g.profil.pos.x - p.pos.x, 2) + Math.pow(g.profil.pos.y - p.pos.y, 2)); if (d > afst) { afst = d; fjernest = g; } });
     var o;
-    if (synlige.length < 2) o = { tekst: person ? 'Her kan I se hinanden, når flere har svaret' : 'Her kan I sammenligne, når flere har svaret', em: 'flere' };
+    if (synlige.length < 2) o = { tekst: person ? T('Her kan I se hinanden, når flere har svaret', 'You can see each other here once more people have answered') : T('Her kan I sammenligne, når flere har svaret', 'You can compare here once more people have answered'), em: T('flere', 'more') };
     else if (afst >= 15) {
       var i = KK.rang([0, 1, 2, 3].map(function (i) { return fjernest.profil.kerne[i] - p.kerne[i]; }))[0];
-      o = { tekst: fjernest.navn + ' ser mere ' + lav(kul(i).da) + ' end resten', em: lav(kul(i).da) };
-    } else o = { tekst: 'I ser kulturen stort set ens', em: 'ens' };
+      o = { tekst: vis(fjernest.navn) + T(' ser mere ', ' sees more ') + lav(kul(i).navn) + T(' end resten', ' than the rest'), em: lav(kul(i).navn) };
+    } else o = { tekst: T('I ser kulturen stort set ens', 'You see the culture much the same way'), em: T('ens', 'the same') };
     function nr(g) { return '<i class="nummer" style="background:' + g.farve[0] + ';color:' + g.farve[1] + '">' + g.nr + '</i>'; }
-    function prikker(pos) { return synlige.filter(pos).map(function (g) { return { pos: pos(g), farve: g.farve, nr: g.nr, tip: g.navn }; }); }
+    function prikker(pos) { return synlige.filter(pos).map(function (g) { return { pos: pos(g), farve: g.farve, nr: g.nr, tip: vis(g.navn) }; }); }
     var valg = felter.length > 1 ? '<div class="ingen-print chips">' + felter.map(function (f) { return '<button class="chip" data-felt="gruppe" data-v="' + f[0] + '" aria-pressed="' + (V.gruppe === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div>' : '';
-    var liste = synlige.map(function (g) { return '<div class="gruppe">' + nr(g) + '<strong>' + esc(g.navn) + '</strong><span class="hj">Mest ' + lav(kul(g.profil.top).da) + ', dernæst ' + lav(kul(g.profil.nr2).da) + (person ? '' : ' · ' + g.n + ' svar') + '</span></div>'; }).join('');
+    var liste = synlige.map(function (g) { return '<div class="gruppe">' + nr(g) + '<strong>' + esc(vis(g.navn)) + '</strong><span class="hj">' + T('Mest ', 'Mostly ') + lav(kul(g.profil.top).navn) + T(', dernæst ', ', then ') + lav(kul(g.profil.nr2).navn) + (person ? '' : ' · ' + g.n + T(' svar', ' answers')) + '</span></div>'; }).join('');
     // Tema for tema
     var tema = '';
     if (synlige.length > 1) {
@@ -690,50 +721,50 @@ var KK = (function () {
         var med = synlige.filter(function (g) { return g.profil.tema[id]; }), toppe = uniq(med.map(function (g) { return 'k' + KK.rang(g.profil.tema[id])[0]; }));
         return { id: id, sp: toppe.length * 200 + KK.spredning(med.map(function (g) { return KK.xy(g.profil.tema[id]); })) };
       }).sort(function (a, b) { return b.sp - a.sp; });
-      tema = afsnit('Tema for tema', 'I er mest uenige om ' + lav(temaNavn(maal[0].id).da) + ' og mest enige om ' + lav(temaNavn(maal[maal.length - 1].id).da) + '. Start samtalen der, hvor prikkerne ligger længst fra hinanden.') +
+      tema = afsnit(T('Tema for tema', 'Theme by theme'), T('I er mest uenige om ', 'You disagree most about ') + lav(temaNavn(maal[0].id).navn) + T(' og mest enige om ', ' and agree most about ') + lav(temaNavn(maal[maal.length - 1].id).navn) + T('. Start samtalen der, hvor prikkerne ligger længst fra hinanden.', '. Start the conversation where the dots are furthest apart.')) +
         '<div class="gitter">' + temaer.map(function (id) {
           var efter = [0, 1, 2, 3].map(function (c) { return synlige.filter(function (g) { return g.profil.tema[id] && KK.rang(g.profil.tema[id])[0] === c; }); });
-          return '<article class="kort tema"><div class="tekstdel"><h3>' + esc(temaNavn(id).da) + '</h3></div><div class="kortdel">' + kortSvg({ id: 'g' + id, lille: true, aria: temaNavn(id).da + ' pr. gruppe', prikker: prikker(function (g) { return g.profil.tema[id] && KK.xy(g.profil.tema[id]); }) }) +
-            '</div><div class="tekstdel">' + efter.map(function (l, c) { return l.length ? '<p class="mest"><strong>Mest ' + lav(kul(c).da) + ':</strong> ' + l.map(function (g) { return '<span>' + nr(g) + esc(g.navn) + '</span>'; }).join(' ') + '</p>' : ''; }).join('') + '</div></article>';
+          return '<article class="kort tema"><div class="tekstdel"><h3>' + esc(temaNavn(id).navn) + '</h3></div><div class="kortdel">' + kortSvg({ id: 'g' + id, lille: true, aria: temaNavn(id).navn + T(' pr. gruppe', ' by group'), prikker: prikker(function (g) { return g.profil.tema[id] && KK.xy(g.profil.tema[id]); }) }) +
+            '</div><div class="tekstdel">' + efter.map(function (l, c) { return l.length ? '<p class="mest"><strong>' + T('Mest ', 'Mostly ') + lav(kul(c).navn) + ':</strong> ' + l.map(function (g) { return '<span>' + nr(g) + esc(vis(g.navn)) + '</span>'; }).join(' ') + '</p>' : ''; }).join('') + '</div></article>';
         }).join('') + '</div>';
     }
-    return '<section class="skaerm"><div class="to"><div class="tekst"><span class="label">Ser vi det ens?</span>' + h1(o.tekst, o.em) + valg +
-      '<p>' + (person ? 'Hver person har sit eget nummer på kortet. ' : 'Hver gruppe har sit eget nummer på kortet. ') + 'Den mørke prik er jer samlet, altså den kultur, man får, når alle svar lægges sammen.</p><div class="grupper"><div class="gruppe"><i class="tegn fyldt" style="width:24px;height:24px"></i><strong>Jer samlet</strong><span class="hj">Mest ' + lav(kul(p.top).da) + ', dernæst ' + lav(kul(p.nr2).da) + '</span></div>' + liste + '</div>' +
-      (skjulte.length ? '<p class="hj">Skjult, fordi der er færre end 3 svar: ' + skjulte.map(function (g) { return esc(g.navn); }).join(', ') + '.</p>' : '') +
+    return '<section class="skaerm"><div class="to"><div class="tekst"><span class="label">' + T('Ser vi det ens?', 'Do we see it the same way?') + '</span>' + h1(o.tekst, o.em) + valg +
+      '<p>' + (person ? T('Hver person har sit eget nummer på kortet. ', 'Each person has their own number on the map. ') : T('Hver gruppe har sit eget nummer på kortet. ', 'Each group has its own number on the map. ')) + T('Den mørke prik er jer samlet, altså den kultur, man får, når alle svar lægges sammen.', 'The dark dot is all of you together, the culture you get when all answers are combined.') + '</p><div class="grupper"><div class="gruppe"><i class="tegn fyldt" style="width:24px;height:24px"></i><strong>' + T('Jer samlet', 'All of you') + '</strong><span class="hj">' + T('Mest ', 'Mostly ') + lav(kul(p.top).navn) + T(', dernæst ', ', then ') + lav(kul(p.nr2).navn) + '</span></div>' + liste + '</div>' +
+      (skjulte.length ? '<p class="hj">' + T('Skjult, fordi der er færre end 3 svar: ', 'Hidden because there are fewer than 3 answers: ') + skjulte.map(function (g) { return esc(vis(g.navn)); }).join(', ') + '.</p>' : '') +
       '</div><div class="billede"><div class="kort">' + kortSvg({ id: 'g', jer: p.pos, jerTip: fordelingTip(p.kerne), prikker: prikker(function (g) { return g.profil.pos; }) }) +
-      '<p class="hj">Prikker, der ligger oven i hinanden, er skubbet lidt fra hinanden.</p></div></div></div>' + tema + '</section>';
+      '<p class="hj">' + T('Prikker, der ligger oven i hinanden, er skubbet lidt fra hinanden.', 'Dots that overlap have been moved slightly apart.') + '</p></div></div></div>' + tema + '</section>';
   }
 
   // ---------- Skærm 5: Beslutninger ----------
   function skaermBeslut(sv) {
-    var m = KK.mandat(sv), p = KK.profil(sv, k2(), temaIds()), T = D.tekster;
-    if (!m.d5.n) return tom('Der er ingen svar på stigen endnu.');
+    var m = KK.mandat(sv), p = KK.profil(sv, k2(), temaIds()), X = D.tekster;
+    if (!m.d5.n) return tom(T('Der er ingen svar på stigen endnu.', 'There are no answers about the ladder yet.'));
     var o, sag;
-    if (m.midt >= m.top && m.midt >= m.bund) { o = { tekst: 'I bruger midten af stigen', em: 'midten' }; sag = 'midt'; }
-    else if (m.midt < 25) { o = { tekst: 'I mangler midten af stigen', em: 'midten' }; sag = m.top >= m.bund ? 'mangler' : 'manglerTeam'; }
-    else if (m.top >= m.bund) { o = { tekst: 'Beslutningerne ligger oftest hos lederen', em: 'lederen' }; sag = 'leder'; }
-    else { o = { tekst: 'Teamet beslutter oftest selv', em: 'selv' }; sag = 'team'; }
+    if (m.midt >= m.top && m.midt >= m.bund) { o = { tekst: T('I bruger midten af stigen', 'You use the middle of the ladder'), em: T('midten', 'the middle') }; sag = 'midt'; }
+    else if (m.midt < 25) { o = { tekst: T('I mangler midten af stigen', 'You are missing the middle of the ladder'), em: T('midten', 'the middle') }; sag = m.top >= m.bund ? 'mangler' : 'manglerTeam'; }
+    else if (m.top >= m.bund) { o = { tekst: T('Beslutningerne ligger oftest hos lederen', 'Decisions mostly sit with the leader'), em: T('lederen', 'the leader') }; sag = 'leder'; }
+    else { o = { tekst: T('Teamet beslutter oftest selv', 'The team mostly decides on its own'), em: T('selv', 'on its own') }; sag = 'team'; }
     var maks = Math.max.apply(null, m.andel) || 1, hyp = m.andel.indexOf(maks);
     var stige = D.niveauer.map(function (navn, i) {
       var midt = i >= 2 && i <= 4;
-      return '<div class="raekke' + (midt ? ' midt' : '') + '"><span class="nr">' + (i + 1) + '</span><span class="navn">' + esc(navn) + '<small>' + esc(T.stige[i]) + '</small></span><span class="spor"><i style="width:' + (m.andel[i] / maks * 100).toFixed(1) + '%;background:' + (midt ? '#A86F69' : '#3A2520') + '"></i></span><span class="tal">' + pct(m.andel[i]) + '</span></div>';
+      return '<div class="raekke' + (midt ? ' midt' : '') + '"><span class="nr">' + (i + 1) + '</span><span class="navn">' + esc(navn) + '<small>' + esc(X.stige[i]) + '</small></span><span class="spor"><i style="width:' + (m.andel[i] / maks * 100).toFixed(1) + '%;background:' + (midt ? '#A86F69' : '#3A2520') + '"></i></span><span class="tal">' + pct(m.andel[i]) + '</span></div>';
     }).join('');
     var tyd = m.tydelighed;
-    var tydTekst = tyd == null ? '' : tyd < 40 ? 'Uklart. Mange oplever ikke, at det er tydeligt, hvem der bestemmer. Begynd her: Sig, hvem der beslutter, før I går i gang med at diskutere.' : tyd < 65 ? 'Nogenlunde. Det er tydeligt nogle gange, men ikke altid. Sig, hvem der beslutter, før I går i gang med at diskutere.' : 'Tydeligt. De fleste ved, hvem der bestemmer. Hold fast i det, også når I flytter beslutninger ned ad stigen.';
+    var tydTekst = tyd == null ? '' : tyd < 40 ? T('Uklart. Mange oplever ikke, at det er tydeligt, hvem der bestemmer. Begynd her: Sig, hvem der beslutter, før I går i gang med at diskutere.', 'Unclear. Many do not find it clear who decides. Start here: Say who decides before you begin to discuss.') : tyd < 65 ? T('Nogenlunde. Det er tydeligt nogle gange, men ikke altid. Sig, hvem der beslutter, før I går i gang med at diskutere.', 'Fairly clear. It is clear sometimes, but not always. Say who decides before you begin to discuss.') : T('Tydeligt. De fleste ved, hvem der bestemmer. Hold fast i det, også når I flytter beslutninger ned ad stigen.', 'Clear. Most people know who decides. Hold on to that, also when you move decisions down the ladder.');
     var bk = '';
     if (p.beslut && p.kerne) {
       var bt = KK.rang(p.beslut)[0];
-      bk = '<article class="kort pudder"><h3>Sådan beslutter I</h3><p>' + (bt === p.top ? 'Når I beslutter, er I også mest ' + lav(kul(bt).da) + '. Beslutningerne passer til kulturen. '
-        : 'Jeres kernekultur er ' + lav(kul(p.top).da) + ', men når I beslutter, er I mest <strong>' + lav(kul(bt).da) + '</strong>. ') + esc(T.temaer.B.tekst[bt]) + '</p></article>';
+      bk = '<article class="kort pudder"><h3>' + T('Sådan beslutter I', 'How you decide') + '</h3><p>' + (bt === p.top ? T('Når I beslutter, er I også mest ' + lav(kul(bt).navn) + '. Beslutningerne passer til kulturen. ', 'When you decide, you are also mostly a ' + kul(bt).kultur + '. The decisions fit the culture. ')
+        : T('Jeres kernekultur er ' + lav(kul(p.top).navn) + ', men når I beslutter, er I mest <strong>' + lav(kul(bt).navn) + '</strong>. ', 'Your core culture is ' + lav(kul(p.top).navn) + ', but when you decide, you are mostly a <strong>' + kul(bt).kultur + '</strong>. ')) + esc(X.temaer.B.tekst[bt]) + '</p></article>';
     }
-    var R = T.mandat[sag];
-    return '<section class="skaerm"><div class="to"><div class="tekst"><span class="label">Hvor ligger mandatet?</span>' + h1(o.tekst, o.em) +
-      '<p class="lead">' + (sv.length < 3 ? '' : pct(m.top) + ' lander hos lederen (1–2), ' + pct(m.midt) + ' i midten (3–5) og ' + pct(m.bund) + ' hos teamet (6–7). ') + 'Oftest ligger I på trin ' + (hyp + 1) + ', ' + lav(D.niveauer[hyp]) + ': ' + esc(T.stige[hyp]) + '</p>' + faaSvar(sv) +
-      (tyd != null ? '<article class="kort"><h3>Hvor tydeligt er det, hvem der bestemmer?</h3><div class="maaler"><i style="left:' + Math.max(4, Math.min(96, tyd)).toFixed(1) + '%"></i></div><div class="ender hj"><span>Uklart</span><span>Krystalklart</span></div><p>' + tydTekst + '</p></article>' : '') + bk +
-      '</div><div class="billede"><div class="kort stige"><div class="ender label"><span>Lederen bestemmer</span><span>' + m.d5.n + ' svar</span></div>' + stige + '<div class="ender label"><span>Teamet bestemmer</span></div></div></div></div>' +
-      afsnit('Det kan du gøre', '') + '<article class="kort"><p>' + esc(R.tekst) + '</p><ol class="trin">' + li(R.skridt) + '</ol></article>' +
-      afsnit('Sådan ser midten ud i praksis', 'Trin 3, 4 og 5 er der, hvor lederen og teamet er sammen om beslutningen. Her er forskellen, og hvad du helt konkret kan gøre og sige.') +
-      '<div class="tre">' + T.midte.map(function (x) { return '<article class="kort trinkort"><div class="hoved"><span class="nr">' + x.nr + '</span><h3>' + esc(x.navn) + '</h3></div><p><strong>' + esc(x.kort) + '</strong></p><p>' + esc(x.naar) + '</p><ul>' + li(x.goer) + '</ul><p class="sig"><span class="hj">Sig fx:</span> ' + esc(x.sig) + '</p></article>'; }).join('') + '</div></section>';
+    var R = X.mandat[sag];
+    return '<section class="skaerm"><div class="to"><div class="tekst"><span class="label">' + T('Hvor ligger mandatet?', 'Where does the mandate sit?') + '</span>' + h1(o.tekst, o.em) +
+      '<p class="lead">' + (sv.length < 3 ? '' : pct(m.top) + T(' lander hos lederen (1–2), ', ' land with the leader (1–2), ') + pct(m.midt) + T(' i midten (3–5) og ', ' in the middle (3–5) and ') + pct(m.bund) + T(' hos teamet (6–7). ', ' with the team (6–7). ')) + T('Oftest ligger I på trin ', 'You are most often at step ') + (hyp + 1) + ', ' + lav(D.niveauer[hyp]) + ': ' + esc(X.stige[hyp]) + '</p>' + faaSvar(sv) +
+      (tyd != null ? '<article class="kort"><h3>' + T('Hvor tydeligt er det, hvem der bestemmer?', 'How clear is it who decides?') + '</h3><div class="maaler"><i style="left:' + Math.max(4, Math.min(96, tyd)).toFixed(1) + '%"></i></div><div class="ender hj"><span>' + T('Uklart', 'Unclear') + '</span><span>' + T('Krystalklart', 'Crystal clear') + '</span></div><p>' + tydTekst + '</p></article>' : '') + bk +
+      '</div><div class="billede"><div class="kort stige"><div class="ender label"><span>' + T('Lederen bestemmer', 'The leader decides') + '</span><span>' + m.d5.n + (EN && m.d5.n === 1 ? ' answer' : T(' svar', ' answers')) + '</span></div>' + stige + '<div class="ender label"><span>' + T('Teamet bestemmer', 'The team decides') + '</span></div></div></div></div>' +
+      afsnit(T('Det kan du gøre', 'What you can do'), '') + '<article class="kort"><p>' + esc(R.tekst) + '</p><ol class="trin">' + li(R.skridt) + '</ol></article>' +
+      afsnit(T('Sådan ser midten ud i praksis', 'What the middle looks like in practice'), T('Trin 3, 4 og 5 er der, hvor lederen og teamet er sammen om beslutningen. Her er forskellen, og hvad du helt konkret kan gøre og sige.', 'Steps 3, 4 and 5 are where the leader and the team share the decision. Here is the difference, and what you can actually do and say.')) +
+      '<div class="tre">' + X.midte.map(function (x) { return '<article class="kort trinkort"><div class="hoved"><span class="nr">' + x.nr + '</span><h3>' + esc(x.navn) + '</h3></div><p><strong>' + esc(x.kort) + '</strong></p><p>' + esc(x.naar) + '</p><ul>' + li(x.goer) + '</ul><p class="sig"><span class="hj">' + T('Sig fx:', 'You could say:') + '</span> ' + esc(x.sig) + '</p></article>'; }).join('') + '</div></section>';
   }
 
   function tom(t) { return '<section class="skaerm tomt"><p class="tom">' + esc(t) + '</p></section>'; }
@@ -741,12 +772,13 @@ var KK = (function () {
   // ---------- PDF-rapport: forside og alle skærme i højformat ----------
   function rapport(sv) {
     var p = KK.profil(sv, k2(), temaIds()), ingen = p.kerne && KK.ingenFaelles(p, KK.grupper(sv, k2(), temaIds(), 'team', anonym())), o = titel(p, D.kulturer, ingen);
-    var filter = [V.team, V.rolle].filter(String).join(' · ');
+    var filter = [V.team, V.rolle].filter(String).map(vis).join(' · ');
     var mdr = ['januar', 'februar', 'marts', 'april', 'maj', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'december'], d = new Date();
-    var dele = [['Profil', 'Hvem er I, og hvad betyder det?', skaermProfil], ['Kulturkort', 'Hvor ligger I, og hvad betyder de fire kulturer?', skaermKort], ['Temaer', 'Er I de samme overalt?', skaermTemaer], ['Grupper', 'Ser I det ens?', skaermGrupper], ['Beslutninger', 'Hvor ligger mandatet, og hvad kan I gøre?', skaermBeslut]]
-      .filter(function (x) { return !(D.person && x[0] === 'Grupper'); })
+    if (EN) mdr = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    var dele = [[T('Profil', 'Profile'), T('Hvem er I, og hvad betyder det?', 'Who are you, and what does it mean?'), skaermProfil], [T('Kulturkort', 'Culture Map'), T('Hvor ligger I, og hvad betyder de fire kulturer?', 'Where are you, and what do the four cultures mean?'), skaermKort], [T('Temaer', 'Themes'), T('Er I de samme overalt?', 'Are you the same everywhere?'), skaermTemaer], [T('Grupper', 'Groups'), T('Ser I det ens?', 'Do you see it the same way?'), skaermGrupper], [T('Beslutninger', 'Decisions'), T('Hvor ligger mandatet, og hvad kan I gøre?', 'Where does the mandate sit, and what can you do?'), skaermBeslut]]
+      .filter(function (x) { return !(D.person && x[2] === skaermGrupper); })
       .map(function (x) { return { navn: x[0], sp: x[1], html: x[2](sv) }; }).filter(function (x) { return x.html.indexOf('tomt') < 0; });
-    return '<section class="forside">' + LOGO + '<div class="midte"><span class="label">Kulturkortet</span>' + h1(o.tekst, o.em) + '<p class="lead">' + esc(D.person || D.maaling.navn) + (filter ? ' · ' + esc(filter) : '') + '</p><p class="hj">' + sv.length + ' svar · ' + d.getDate() + '. ' + mdr[d.getMonth()] + ' ' + d.getFullYear() + '</p></div>' +
+    return '<section class="forside">' + LOGO + '<div class="midte"><span class="label">' + T('Kulturkortet', 'The Culture Map') + '</span>' + h1(o.tekst, o.em) + '<p class="lead">' + esc(D.person || D.maaling.navn) + (filter ? ' · ' + esc(filter) : '') + '</p><p class="hj">' + sv.length + (EN && sv.length === 1 ? ' answer' : T(' svar', ' answers')) + ' · ' + d.getDate() + T('. ', ' ') + mdr[d.getMonth()] + ' ' + d.getFullYear() + '</p></div>' +
       '<ol class="indhold">' + dele.map(function (x) { return '<li><strong>' + x.navn + '</strong><span>' + x.sp + '</span></li>'; }).join('') + '</ol></section>' + dele.map(function (x) { return x.html; }).join('');
   }
   function gemPdf() {
@@ -754,7 +786,7 @@ var KK = (function () {
     V.tema = '';
     app.innerHTML = rapport(valgte());
     document.body.classList.add('rapport');
-    document.title = 'Kulturkortet · ' + (D.person || D.maaling.navn);
+    document.title = T('Kulturkortet · ', 'Culture Map · ') + (D.person || D.maaling.navn);
     function tilbage() { window.removeEventListener('afterprint', tilbage); V.tema = gl; document.title = titel; document.body.classList.remove('rapport'); tegn(); }
     window.addEventListener('afterprint', tilbage);
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { window.print(); }, 200); });
@@ -763,29 +795,34 @@ var KK = (function () {
   // ---------- Tegn ----------
   function tegn() {
     var sv = valgte(), faa = forFaa(sv);
-    app.innerHTML = ramme(faa ? tom('Der er færre end 3 svar i det, du har valgt. ' + (D.svar.length < 3 ? 'I en anonym måling vises resultatet først, når mindst 3 har svaret.' : 'Vælg en bredere gruppe.'))
+    app.innerHTML = ramme(faa ? tom(T('Der er færre end 3 svar i det, du har valgt. ', 'There are fewer than 3 answers in your selection. ') + (D.svar.length < 3 ? T('I en anonym måling vises resultatet først, når mindst 3 har svaret.', 'In an anonymous survey, the result is only shown once at least 3 people have answered.') : T('Vælg en bredere gruppe.', 'Choose a broader group.')))
       : { kort: skaermKort, temaer: skaermTemaer, grupper: skaermGrupper, beslut: skaermBeslut, profil: skaermProfil }[V.fane](sv));
     app.querySelectorAll('[data-fane]').forEach(function (b) { b.onclick = function () { V.fane = b.getAttribute('data-fane'); tegn(); window.scrollTo(0, 0); }; });
     app.querySelectorAll('[data-felt]').forEach(function (b) { b.onclick = function () { V[b.getAttribute('data-felt')] = b.getAttribute('data-v'); tegn(); }; });
     var pdf = document.getElementById('pdf');
     pdf.disabled = faa;
     pdf.onclick = gemPdf;
+    var sprog = document.getElementById('sprog');
+    if (sprog) sprog.onclick = function () { saetSprog(!EN); try { localStorage.setItem(sprogNoegle(), EN ? 'en' : 'da'); } catch (e) {} tegn(); };
   }
 
   // ---------- Hent resultatet ----------
-  function besked(titel, tekst, igen) {
-    app.innerHTML = '<div class="login">' + LOGO + '<h1 style="margin-top:20px">' + titel + '<span class="p">.</span></h1><p>' + tekst + '</p><p><a class="knap" href="' + (igen ? '' : './') + '">' + (igen ? 'Prøv igen' : 'Til forsiden') + '</a></p></div>';
+  function besked(titel, tekst, igen, en) {
+    app.innerHTML = '<div class="login">' + LOGO + '<h1 style="margin-top:20px">' + titel + '<span class="p">.</span></h1><p>' + tekst + '</p>' + (en ? '<p class="hj" lang="en">' + en + '</p>' : '') + '<p><a class="knap" href="' + (igen ? '' : './') + '">' + (igen ? 'Prøv igen' : 'Til forsiden') + '</a></p></div>';
   }
   function hent() {
     var p = new URLSearchParams(location.search), mit = (location.hash.match(/^#mit=(.+)$/) || [])[1];
     (mit ? KK_API.kald('mit', { t: mit }) : KK_API.kald('resultat', { m: p.get('m') || '', id: p.get('id') || '' })).then(function (r) {
       if (r.fejl === 'login' && !mit) { location.replace('./'); return; }
-      if (r.fejl === 'ikkedelt') return besked('Snart <em>klar</em>', 'Resultatet af ' + esc(r.navn) + ' er ikke delt endnu. Du får besked, når det er klar.');
-      if (r.fejl === 'server') return besked('Noget gik <em>galt</em>', 'Vi kunne ikke hente resultatet. Prøv igen om lidt.', true);
-      if (r.fejl) return besked('Ikke <em>fundet</em>', mit ? 'Profilen findes ikke længere, eller linket mangler et stykke.' : 'Målingen findes ikke, eller du har ikke adgang til den.');
-      D = r;
+      if (r.fejl === 'ikkedelt') return besked('Snart <em>klar</em>', 'Resultatet af ' + esc(r.navn) + ' er ikke delt endnu. Du får besked, når det er klar.', false, 'The result has not been shared yet. You will hear when it is ready.');
+      if (r.fejl === 'server') return besked('Noget gik <em>galt</em>', 'Vi kunne ikke hente resultatet. Prøv igen om lidt.', true, 'We could not load the result. Please try again shortly.');
+      if (r.fejl) return besked('Ikke <em>fundet</em>', mit ? 'Profilen findes ikke længere, eller linket mangler et stykke.' : 'Målingen findes ikke, eller du har ikke adgang til den.', false, mit ? 'The profile no longer exists, or part of the link is missing.' : 'The survey does not exist, or you do not have access to it.');
+      RAA = r;
+      // Start på det sprog, der er svaret på, medmindre man selv har valgt et andet.
+      var valgt = null; try { valgt = localStorage.getItem(sprogNoegle()); } catch (e) {}
+      saetSprog((valgt || r.sprog) === 'en');
       tegn();
-    }).catch(function (e) { console.error(e); besked('Ingen <em>forbindelse</em>', 'Vi kunne ikke hente resultatet. Tjek din forbindelse.', true); });
+    }).catch(function (e) { console.error(e); besked('Ingen <em>forbindelse</em>', 'Vi kunne ikke hente resultatet. Tjek din forbindelse.', true, 'We could not load the result. Check your connection.'); });
   }
   window.addEventListener('hashchange', hent);
   hent();
