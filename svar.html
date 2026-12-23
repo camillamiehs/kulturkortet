@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Kulturkortet</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="favicon.svg">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--papir:#F6F0EB;--pudder:#EBCFCB;--rosentrae:#A86F69;--sten:#8E7770;--kakao:#3A2520;--hvid:#FFFFFF;--linje:rgba(58,37,32,.13);--hjaelp:#6E5852}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--papir)}
+body{color:var(--kakao);font:400 17px/1.55 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+.p{color:var(--rosentrae)}
+.flade{position:fixed;border-radius:50%;pointer-events:none;z-index:0}
+.side{position:relative;z-index:1;max-width:620px;margin:0 auto;padding:22px 22px 120px;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:28px}
+.logo{font-weight:700;letter-spacing:-.055em;line-height:.85;font-size:24px}
+.logo small{display:block;font-weight:500;font-size:9px;letter-spacing:-.01em;line-height:1;margin-top:5px}
+.label{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--hjaelp)}
+h1{font-weight:600;letter-spacing:-.035em;line-height:1.04;font-size:clamp(34px,8vw,48px);margin:14px 0 16px}
+h2{font-weight:600;letter-spacing:-.025em;line-height:1.15;font-size:clamp(23px,5.4vw,29px);margin:10px 0 8px}
+.lead{font-size:18px;max-width:40ch}
+.hjaelp{font-size:14px;color:var(--hjaelp)}
+.kort{background:var(--hvid);border:1px solid var(--linje);border-radius:22px;padding:18px 20px}
+.stak{display:flex;flex-direction:column;gap:10px}
+.valg{display:flex;align-items:flex-start;gap:14px;width:100%;text-align:left;background:var(--hvid);border:1.5px solid var(--linje);border-radius:18px;padding:15px 16px;min-height:56px;transition:border-color .15s,background .15s}
+.valg:hover{border-color:rgba(58,37,32,.35)}
+.valg .m{flex:none;width:28px;height:28px;border-radius:50%;border:1.5px solid rgba(58,37,32,.25);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;margin-top:-2px}
+.valg.b1{border-color:var(--kakao);background:var(--pudder)}
+.valg.b1 .m{background:var(--kakao);border-color:var(--kakao);color:var(--papir)}
+.valg.b2{border-color:var(--rosentrae)}
+.valg.b2 .m{background:var(--rosentrae);border-color:var(--rosentrae);color:var(--hvid)}
+.valg.v{border-color:var(--kakao);background:var(--pudder)}
+.valg.v .m{background:var(--kakao);border-color:var(--kakao)}
+.valg.v .m::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--papir)}
+.tag{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.knap{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;border:0;background:var(--kakao);color:var(--papir);font-weight:600;font-size:16px}
+.knap:disabled{opacity:.35;cursor:default}
+.knap.lys{background:transparent;color:var(--kakao);box-shadow:inset 0 0 0 1.5px var(--kakao)}
+.bund{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(246,240,235,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--linje)}
+.bund .ind{max-width:620px;margin:0 auto;padding:12px 22px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+.bund .ind .knap{flex:1}
+.bund .tilbage{flex:none;width:52px;padding:0}
+.bar{height:4px;background:rgba(58,37,32,.1);border-radius:99px;overflow:hidden;margin-top:8px;width:140px}
+.bar i{display:block;height:100%;background:var(--rosentrae);border-radius:99px;transition:width .3s}
+.sprog{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.sprog .valg{justify-content:center;font-weight:600;font-size:18px;min-height:64px;align-items:center}
+.felt{margin-top:18px}
+.felt>label{display:block;font-weight:600;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--linje);background:var(--hvid);font-size:15px}
+.chip.v{background:var(--kakao);border-color:var(--kakao);color:var(--papir)}
+input[type=text],textarea{width:100%;font:inherit;color:inherit;border:1.5px solid var(--linje);border-radius:16px;background:var(--hvid);padding:14px 16px}
+input[type=text]:focus,textarea:focus,button:focus-visible{outline:2px solid var(--rosentrae);outline-offset:2px}
+textarea{min-height:140px;resize:vertical}
+.fakta{display:flex;flex-direction:column;gap:10px;margin:22px 0}
+.fakta div{display:flex;gap:12px;align-items:flex-start;font-size:16px}
+.fakta b{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rosentrae);margin-top:9px}
+.midt{flex:1;display:flex;flex-direction:column;justify-content:center}
+.fejl{color:#8A2E22;font-size:14px;margin-top:10px}
+@media (max-width:900px){.lillef{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="flade" style="width:420px;height:420px;background:var(--pudder);top:-260px;right:-200px"></div>
+<div class="flade lillef" style="width:90px;height:90px;background:var(--rosentrae);bottom:110px;left:-36px"></div>
+<main class="side" id="app" aria-live="polite">
+  <div class="midt"><p class="hjaelp">Indlæser …</p></div>
+</main>
+<div class="bund" id="bund" hidden><div class="ind" id="bundInd"></div></div>
+
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var KODE = (new URLSearchParams(location.search).get('m') || '').toUpperCase();
+  var T = {
+    da: {
+      start: 'Start', naeste: 'Næste', tilbage: 'Tilbage', send: 'Send mine svar', sender: 'Sender …',
+      introLabel: 'Kulturkortet', introH: 'Hvordan er det at være <em>her</em><span class="p">?</span>',
+      introLead: 'Du får en række korte spørgsmål om, hvordan I arbejder, beslutter og taler sammen.',
+      idag: 'Svar ud fra det, du oplever i dag, ikke det, du ønsker.',
+      vi: function (v) { return '“Vi” betyder ' + v + '.'; },
+      anonym: 'Du er anonym. Grupper med færre end 3 svar bliver aldrig vist.',
+      aaben: 'Målingen er åben. Dit navn står ved dine svar, og I ser resultatet sammen.',
+      tid: function (m) { return 'Det tager cirka ' + m + ' minutter.'; },
+      ingenRigtige: 'Der er ingen rigtige eller forkerte svar.',
+      omDig: 'Lidt om dig', omDigH: 'Først lidt om <em>dig</em><span class="p">.</span>',
+      omDigLead: 'Det bruges kun til at dele resultatet op i grupper.', omDigNavn: 'Dit navn står ved dine svar.',
+      individuel: 'Det er din egen profil. Kun du og Camilla Miehs kan se den.',
+      data: function (m, navn) { return 'Svarene gemmes hos miehs. consulting og bruges kun til kulturarbejdet.' + (navn ? ' Du kan altid få dine svar slettet: ' + m + '.' : ' Spørgsmål? Skriv til ' + m + '.'); },
+      mitLead: 'Din kulturprofil er klar.', mitSe: 'Se min profil', mitKopi: 'Kopiér mit link', mitKopieret: 'Kopieret', mitGem: 'Gem linket, så kan du finde din profil igen. Alle med linket kan se den, så del det kun med dem, du vil.',
+      ingenNet: 'Vi kan ikke hente spørgsmålene lige nu. Prøv igen om lidt.',
+      navn: 'Dit navn', andet: 'Andet',
+      k2: 'Tryk på det svar, der passer bedst, og derefter det, der passer næstbedst.',
+      bedst: 'Passer bedst', naestbedst: 'Passer næstbedst',
+      et: 'Vælg ét svar.',
+      mandat: 'Beslutninger i dit område', skygge: 'For meget af det gode', sagt: 'Sagt og gjort',
+      aabentHjaelp: 'Frivilligt. Højst 400 tegn.', skrivIkkeNavne: 'Skriv ikke navne.',
+      takH: 'Tak<span class="p">.</span>', takLead: 'Dine svar er sendt. Du kan lukke siden nu.',
+      allerede: 'Du har allerede svaret på denne måling fra denne enhed.', igen: 'Svar igen',
+      lukket: 'Målingen er lukket for svar.', ukendt: 'Linket virker ikke. Tjek, at du har hele linket.',
+      fejlSend: 'Det lykkedes ikke at sende. Tjek forbindelsen, og prøv igen.',
+      spm: function (i, n) { return 'Spørgsmål ' + i + ' af ' + n; }
+    },
+    en: {
+      start: 'Start', naeste: 'Next', tilbage: 'Back', send: 'Send my answers', sender: 'Sending …',
+      introLabel: 'Culture Map', introH: 'What is it like to work <em>here</em><span class="p">?</span>',
+      introLead: 'You will get a series of short questions about how you work, decide and talk together.',
+      idag: 'Answer based on what you experience today, not what you wish for.',
+      vi: function (v) { return '“We” means ' + v + '.'; },
+      anonym: 'You are anonymous. Groups with fewer than 3 answers are never shown.',
+      aaben: 'This is an open survey. Your name is shown with your answers, and you look at the result together.',
+      tid: function (m) { return 'It takes about ' + m + ' minutes.'; },
+      ingenRigtige: 'There are no right or wrong answers.',
+      omDig: 'About you', omDigH: 'First, a little about <em>you</em><span class="p">.</span>',
+      omDigLead: 'This is only used to split the results into groups.', omDigNavn: 'Your name is shown with your answers.',
+      individuel: 'This is your own profile. Only you and Camilla Miehs can see it.',
+      data: function (m, navn) { return 'Your answers are stored by miehs. consulting and only used for the culture work.' + (navn ? ' You can have them deleted at any time: ' + m + '.' : ' Questions? Write to ' + m + '.'); },
+      mitLead: 'Your culture profile is ready. It is in Danish for now.', mitSe: 'See my profile', mitKopi: 'Copy my link', mitKopieret: 'Copied', mitGem: 'Keep the link to find your profile again. Anyone with the link can see it, so only share it with people you choose.',
+      ingenNet: 'We cannot load the questions right now. Please try again shortly.',
+      navn: 'Your name', andet: 'Other',
+      k2: 'Tap the answer that fits best, then the one that fits second best.',
+      bedst: 'Fits best', naestbedst: 'Fits second best',
+      et: 'Choose one answer.',
+      mandat: 'Decisions in your area', skygge: 'Too much of a good thing', sagt: 'Said and done',
+      aabentHjaelp: 'Optional. Up to 400 characters.', skrivIkkeNavne: 'Do not write names.',
+      takH: 'Thank you<span class="p">.</span>', takLead: 'Your answers have been sent. You can close this page.',
+      allerede: 'You have already answered this survey on this device.', igen: 'Answer again',
+      lukket: 'This survey is closed.', ukendt: 'The link does not work. Check that you have the whole link.',
+      fejlSend: 'Sending failed. Check your connection and try again.',
+      spm: function (i, n) { return 'Question ' + i + ' of ' + n; }
+    }
+  };
+
+  var app = document.getElementById('app');
+  var bund = document.getElementById('bund');
+  var bundInd = document.getElementById('bundInd');
+  var C = null;            // konfiguration fra serveren
+  var S = { trin: 0, sprog: null, baggrund: {}, svar: {}, orden: {}, start: 0 };
+  var NOEGLE = 'kk_' + KODE;
+  var trin = [];
+
+  function run(a, data, ok) { KK_API.kald(a, data).then(ok, function () { ok({ fejl: 'net' }); }); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function t(k) { return T[S.sprog || 'da'][k]; }
+  function L(par) { return par[S.sprog === 'en' ? 1 : 0]; }
+  function gem() { try { localStorage.setItem(NOEGLE, JSON.stringify(S)); } catch (e) {} }
+  function bland(n) { var a = []; for (var i = 0; i < n; i++) a.push(i); for (var j = n - 1; j > 0; j--) { var k = Math.floor(Math.random() * (j + 1)); var x = a[j]; a[j] = a[k]; a[k] = x; } return a; }
+  var LOGO = '<div class="logo" aria-label="miehs. consulting">miehs<span class="p">.</span><small>consulting</small></div>';
+
+  function bygTrin() {
+    trin = ['sprog', 'intro'];
+    if (C.tilstand === 'åben' || C.teams.length || C.rolle || C.anciennitet || C.lokationer.length || C.alder || C.koen) trin.push('baggrund');
+    C.spoergsmaal.forEach(function (q, i) { trin.push(i); });
+    trin.push('send');
+  }
+  function antalSpm() { return C.spoergsmaal.length; }
+
+  function bundKnapper(html) {
+    bundInd.innerHTML = html;
+    bund.hidden = !html;
+  }
+
+  function vis() {
+    var s = trin[S.trin];
+    window.scrollTo(0, 0);
+    if (s === 'sprog') return visSprog();
+    if (s === 'intro') return visIntro();
+    if (s === 'baggrund') return visBaggrund();
+    if (s === 'send') return visSend();
+    return visSpm(C.spoergsmaal[s], s);
+  }
+
+  function top(html) {
+    return '<div class="top">' + LOGO + (html || '') + '</div>';
+  }
+
+  function visSprog() {
+    app.innerHTML = top() + '<div class="midt"><span class="label">Kulturkortet · Culture Map</span>' +
+      '<h1>' + esc(C.navn) + '<span class="p">.</span></h1>' +
+      '<p class="lead">Vælg sprog · Choose language</p>' +
+      '<div class="sprog"><button class="valg" data-s="da">Dansk</button><button class="valg" data-s="en">English</button></div></div>';
+    bundKnapper('');
+    app.querySelectorAll('[data-s]').forEach(function (b) {
+      b.onclick = function () { S.sprog = b.getAttribute('data-s'); document.documentElement.lang = S.sprog; S.trin = 1; gem(); vis(); };
+    });
+  }
+
+  function visIntro() {
+    var min = Math.max(5, Math.round(antalSpm() * 0.35 + 1));
+    app.innerHTML = top() + '<div class="midt"><span class="label">' + t('introLabel') + '</span><h1>' + t('introH') + '</h1>' +
+      '<p class="lead">' + t('introLead') + '</p><div class="fakta">' +
+      '<div><b></b><span><strong>' + t('idag') + '</strong></span></div>' +
+      (C.viEr ? '<div><b></b><span>' + esc(t('vi')(C.viEr)) + '</span></div>' : '') +
+      '<div><b></b><span>' + (C.opsaetning === 'individuel' ? t('individuel') : C.tilstand === 'åben' ? t('aaben') : t('anonym')) + '</span></div>' +
+      '<div><b></b><span>' + esc(t('data')(C.kontakt, C.tilstand === 'åben')) + '</span></div>' +
+      '<div><b></b><span>' + t('tid')(min) + ' ' + t('ingenRigtige') + '</span></div></div></div>';
+    bundKnapper('<button class="knap lys tilbage" id="tb" aria-label="' + t('tilbage') + '">←</button><button class="knap" id="nx">' + t('start') + '</button>');
+    document.getElementById('tb').onclick = function () { S.trin--; gem(); vis(); };
+    document.getElementById('nx').onclick = function () { if (!S.start) S.start = Date.now(); S.trin++; gem(); vis(); };
+  }
+
+  function chips(navn, liste, vaerdier) {
+    return '<div class="chips" role="radiogroup">' + liste.map(function (o, i) {
+      var v = vaerdier ? vaerdier[i] : o;
+      var on = S.baggrund[navn] === v;
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="chip' + (on ? ' v' : '') + '" data-f="' + navn + '" data-v="' + esc(v) + '">' + esc(o) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function baggrundFelter() {
+    var f = [];
+    var B = C.baggrund;
+    if (C.tilstand === 'åben') f.push({ id: 'navn', tekst: true, label: t('navn') });
+    if (C.teams.length) f.push({ id: 'team', label: L(B.B1.q), liste: C.teams.concat([t('andet')]), v: C.teams.concat(['Andet']) });
+    if (C.rolle) f.push({ id: 'rolle', label: L(B.B2.q), liste: B.B2.o.map(L), v: B.B2.o.map(function (o) { return o[0]; }) });
+    if (C.anciennitet) f.push({ id: 'anciennitet', label: L(B.B3.q), liste: B.B3.o.map(L), v: B.B3.o.map(function (o) { return o[0]; }) });
+    if (C.lokationer.length) f.push({ id: 'lokation', label: L(B.B4.q), liste: C.lokationer.concat([t('andet')]), v: C.lokationer.concat(['Andet']) });
+    if (C.alder) f.push({ id: 'alder', label: L(B.B5.q), liste: B.B5.o.map(L), v: B.B5.o.map(function (o) { return o[0]; }) });
+    if (C.koen) f.push({ id: 'koen', label: L(B.B6.q), liste: B.B6.o.map(L), v: B.B6.o.map(function (o) { return o[0]; }) });
+    return f;
+  }
+
+  function visBaggrund() {
+    var f = baggrundFelter();
+    app.innerHTML = top() + '<span class="label">' + t('omDig') + '</span><h1>' + t('omDigH') + '</h1><p class="hjaelp">' + (C.tilstand === 'åben' ? t('omDigNavn') : t('omDigLead')) + '</p>' +
+      f.map(function (x) {
+        return '<div class="felt">' + (x.tekst
+          ? '<label for="f_' + x.id + '">' + esc(x.label) + '</label><input type="text" id="f_' + x.id + '" maxlength="60" autocomplete="name" value="' + esc(S.baggrund[x.id] || '') + '">'
+          : '<label>' + esc(x.label) + '</label>' + chips(x.id, x.liste, x.v)) + '</div>';
+      }).join('');
+    function klar() { return f.every(function (x) { return x.tekst ? (S.baggrund[x.id] || '').trim().length > 0 : !!S.baggrund[x.id]; }); }
+    bundKnapper('<button class="knap lys tilbage" id="tb" aria-label="' + t('tilbage') + '">←</button><button class="knap" id="nx">' + t('naeste') + '</button>');
+    var nx = document.getElementById('nx');
+    nx.disabled = !klar();
+    app.querySelectorAll('.chip').forEach(function (b) {
+      b.onclick = function () { S.baggrund[b.getAttribute('data-f')] = b.getAttribute('data-v'); gem(); visBaggrund(); };
+    });
+    var inp = document.getElementById('f_navn');
+    if (inp) inp.oninput = function () { S.baggrund.navn = inp.value; gem(); nx.disabled = !klar(); };
+    document.getElementById('tb').onclick = function () { S.trin--; gem(); vis(); };
+    nx.onclick = function () { S.trin++; gem(); vis(); };
+  }
+
+  function sektion(q) {
+    if (q.tema) { var tm = C.temaer.filter(function (x) { return x.id === q.tema; })[0]; return tm ? L([tm.da, tm.en]) : ''; }
+    return t(q.del);
+  }
+
+  function visSpm(q, idx) {
+    var nr = idx + 1, n = antalSpm();
+    var pct = Math.round(idx / n * 100);
+    var head = top('<div style="text-align:right"><span class="hjaelp">' + t('spm')(nr, n) + '</span><div class="bar"><i style="width:' + pct + '%"></i></div></div>');
+    var hjaelp = q.type === 'k2' ? t('k2') : q.type === 'tekst' ? (t('aabentHjaelp') + (C.tilstand !== 'åben' ? ' ' + t('skrivIkkeNavne') : '')) : t('et');
+    var html = head + '<span class="label">' + esc(sektion(q)) + '</span><h2>' + esc(L(q.q)) + '</h2><p class="hjaelp" style="margin-bottom:6px">' + hjaelp + '</p>' +
+      (q.type === 'k2' ? '<p class="hjaelp" style="margin-bottom:16px;font-style:italic">' + t('idag') + '</p>' : '<div style="height:12px"></div>');
+    if (q.type === 'tekst') {
+      html += '<textarea id="tx" maxlength="400" aria-label="' + esc(L(q.q)) + '">' + esc(S.svar[q.id] || '') + '</textarea>';
+    } else {
+      var orden;
+      if (q.type === 'k2' || q.type === 'k1') {
+        orden = S.orden[q.id] || (S.orden[q.id] = bland(q.o.length));
+      } else {
+        orden = q.o.map(function (o, i) { return i; });
+      }
+      var v = S.svar[q.id];
+      html += '<div class="stak" role="group">' + orden.map(function (i) {
+        var kl = '', m = '', tag = '';
+        if (q.type === 'k2') {
+          v = v || [];
+          if (v[0] === i) { kl = ' b1'; m = '1'; tag = '<span class="tag">' + t('bedst') + '</span>'; }
+          else if (v[1] === i) { kl = ' b2'; m = '2'; tag = '<span class="tag" style="color:var(--rosentrae)">' + t('naestbedst') + '</span>'; }
+        } else if (v === i) { kl = ' v'; }
+        var forst = q.type === 'stige' || q.type === 'skala' ? '<span class="hjaelp" style="min-width:16px">' + (i + 1) + '</span>' : '';
+        return '<button type="button" class="valg' + kl + '" data-i="' + i + '" aria-pressed="' + (kl ? 'true' : 'false') + '"><span class="m">' + m + '</span>' + forst + '<span>' + esc(L(q.o[i])) + (tag ? '<br>' + tag : '') + '</span></button>';
+      }).join('') + '</div>';
+    }
+    app.innerHTML = html;
+    var sidste = idx === n - 1;
+    bundKnapper('<button class="knap lys tilbage" id="tb" aria-label="' + t('tilbage') + '">←</button><button class="knap" id="nx">' + (sidste ? t('send') : t('naeste')) + '</button>');
+    var nx = document.getElementById('nx');
+    function klar() {
+      var a = S.svar[q.id];
+      if (q.type === 'tekst') return true;
+      if (q.type === 'k2') return a && a[0] != null && a[1] != null;
+      return typeof a === 'number';
+    }
+    nx.disabled = !klar();
+    app.querySelectorAll('.valg').forEach(function (b) {
+      b.onclick = function () {
+        var i = +b.getAttribute('data-i');
+        if (q.type === 'k2') {
+          var a = (S.svar[q.id] || []).slice();
+          if (a[0] === i) { a[0] = a[1]; a[1] = null; if (a[0] == null) a = []; }
+          else if (a[1] === i) a[1] = null;
+          else if (a[0] == null) a[0] = i;
+          else a[1] = i;
+          S.svar[q.id] = a;
+        } else {
+          S.svar[q.id] = i;
+        }
+        gem(); visSpm(q, idx);
+      };
+    });
+    var tx = document.getElementById('tx');
+    if (tx) tx.oninput = function () { S.svar[q.id] = tx.value; gem(); };
+    document.getElementById('tb').onclick = function () { S.trin--; gem(); vis(); };
+    nx.onclick = function () { if (sidste) { S.trin++; gem(); send(); } else { S.trin++; gem(); vis(); } };
+  }
+
+  function visSend() { send(); }
+
+  function send() {
+    app.innerHTML = top() + '<div class="midt"><p class="lead">' + t('sender') + '</p></div>';
+    bundKnapper('');
+    var data = { sprog: S.sprog, baggrund: S.baggrund, svar: S.svar, sek: S.start ? (Date.now() - S.start) / 1000 : 0 };
+    run('svar', { m: KODE, data: data }, function (r) {
+      if (r && r.ok) {
+        try { localStorage.removeItem(NOEGLE); localStorage.setItem(NOEGLE + '_sendt', r.mit || '1'); } catch (e) {}
+        visTak(false, r.mit);
+      } else {
+        app.innerHTML = top() + '<div class="midt"><p class="lead">' + (r && r.fejl === 'lukket' ? t('lukket') : t('fejlSend')) + '</p></div>';
+        bundKnapper('<button class="knap lys tilbage" id="tb" aria-label="' + t('tilbage') + '">←</button><button class="knap" id="nx">' + t('send') + '</button>');
+        document.getElementById('tb').onclick = function () { S.trin--; gem(); vis(); };
+        document.getElementById('nx').onclick = send;
+      }
+    });
+  }
+
+  function visTak(allerede, mit) {
+    if (mit) return visMit(mit);
+    app.innerHTML = top() + '<div class="midt"><h1>' + t('takH') + '</h1><p class="lead">' + (allerede ? t('allerede') : t('takLead')) + '</p>' +
+      (allerede ? '<p style="margin-top:22px"><button class="knap lys" id="igen">' + t('igen') + '</button></p>' : '') + '</div>';
+    bundKnapper('');
+    var b = document.getElementById('igen');
+    if (b) b.onclick = forfra;
+  }
+
+  // Individuel måling: vis vejen til ens egen profil, og lad personen gemme linket.
+  function visMit(mit) {
+    var url = new URL('resultat.html#mit=' + mit, location.href).href;
+    app.innerHTML = top() + '<div class="midt"><h1>' + t('takH') + '</h1><p class="lead">' + t('mitLead') + '</p><p style="margin:24px 0 12px"><a class="knap" style="text-decoration:none" href="' + esc(url) + '">' + t('mitSe') + '</a></p>' +
+      '<p><button class="knap lys" id="kopi">' + t('mitKopi') + '</button></p><p class="hjaelp" style="margin-top:14px">' + t('mitGem') + '</p><p style="margin-top:26px"><button class="hjaelp" id="igen" style="background:none;border:0;text-decoration:underline;padding:10px 0">' + t('igen') + '</button></p></div>';
+    bundKnapper('');
+    var k = document.getElementById('kopi');
+    k.onclick = function () { navigator.clipboard.writeText(url).then(function () { k.textContent = t('mitKopieret'); }, function () { window.prompt(t('mitKopi'), url); }); };
+    document.getElementById('igen').onclick = forfra;
+  }
+  function forfra() { try { localStorage.removeItem(NOEGLE + '_sendt'); } catch (e) {} S = { trin: 0, sprog: null, baggrund: {}, svar: {}, orden: {}, start: 0 }; vis(); }
+
+  function besked(tekst) {
+    app.innerHTML = top() + '<div class="midt"><h1>Kulturkortet<span class="p">.</span></h1><p class="lead">' + tekst + '</p></div>';
+  }
+
+  run('config', { m: KODE }, function (c) {
+    if (c && (c.fejl === 'net' || c.fejl === 'server')) return besked(T.da.ingenNet + '<br><span class="hjaelp">' + T.en.ingenNet + '</span>');
+    if (!c || c.fejl) {
+      return besked(c && c.fejl === 'lukket' ? T.da.lukket + '<br><span class="hjaelp">' + T.en.lukket + '</span>' : T.da.ukendt + '<br><span class="hjaelp">' + T.en.ukendt + '</span>');
+    }
+    C = c;
+    bygTrin();
+    try {
+      var g = JSON.parse(localStorage.getItem(NOEGLE) || 'null');
+      if (g && g.trin < trin.length) S = g;
+    } catch (e) {}
+    var sendt = '';
+    try { sendt = localStorage.getItem(NOEGLE + '_sendt') || ''; } catch (e) {}
+    if (sendt) { S.sprog = S.sprog || 'da'; return visTak(true, sendt === '1' ? '' : sendt); }
+    if (S.trin >= trin.length - 1) S.trin = trin.length - 2;
+    vis();
+  });
+})();
+</script>
+</body>
+</html>

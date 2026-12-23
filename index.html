@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<title>Kulturkortet</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="Kulturkortet fra miehs. consulting">
+<link rel="icon" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--papir:#F6F0EB;--pudder:#EBCFCB;--rosentrae:#A86F69;--kakao:#3A2520;--hvid:#FFFFFF;--linje:rgba(58,37,32,.13);--hjaelp:#6E5852}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--papir)}
+body{color:var(--kakao);font:400 16px/1.55 "Inter Tight",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;letter-spacing:-.01em}
+.p{color:var(--rosentrae)}
+.ramme{position:relative;overflow:hidden;overflow:clip;min-height:100vh}
+.flade{position:absolute;border-radius:50%;pointer-events:none;background:var(--pudder);width:480px;height:480px;top:-290px;right:-200px}
+.wrap{position:relative;max-width:1000px;margin:0 auto;padding:28px 28px 80px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:44px}
+.logo{font-weight:700;letter-spacing:-.055em;line-height:.85;font-size:28px;color:inherit;text-decoration:none}
+.logo small{display:block;font-weight:500;font-size:10px;letter-spacing:-.01em;line-height:1;margin-top:6px}
+.label{font-size:12px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--hjaelp)}
+h1{font-weight:600;letter-spacing:-.035em;line-height:1.05;font-size:clamp(34px,5vw,48px);margin:10px 0 12px}
+h2{font-weight:600;letter-spacing:-.03em;line-height:1.15;font-size:26px}
+h3{font-weight:600;letter-spacing:-.02em;line-height:1.25;font-size:19px}
+.lead{font-size:18px;max-width:56ch}
+.hj{font-size:14px;color:var(--hjaelp)}
+.linje{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mellem{justify-content:space-between}
+.afsnit{margin:42px 0 14px}
+.stak{display:grid;gap:12px}
+.kort{background:var(--hvid);border:1px solid var(--linje);border-radius:22px;padding:20px 22px}
+button.kort,a.kort{display:block;width:100%;text-align:left;text-decoration:none;color:inherit}
+button.kort:hover{border-color:rgba(58,37,32,.4)}
+.kort .linje.knapper{margin-top:16px}
+.knap{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--kakao);color:var(--papir);font-weight:600;font-size:15px;text-decoration:none}
+.knap.lys{background:transparent;color:var(--kakao);box-shadow:inset 0 0 0 1.5px var(--kakao)}
+.knap.slet{background:#8A2E22}
+.knap:disabled{opacity:.4;cursor:default}
+.lille{border:0;background:none;text-decoration:underline;text-underline-offset:3px;font-size:14px;color:var(--hjaelp);min-height:44px;padding:0 6px}
+.maerke{font-size:13px;font-weight:500;background:rgba(58,37,32,.06);padding:4px 11px;border-radius:999px;white-space:nowrap}
+.maerke.on{background:var(--pudder);font-weight:600}
+form{display:grid;gap:18px}
+label.felt{display:grid;gap:6px;font-weight:600}
+label.felt .hj{font-weight:400}
+input[type=text],input[type=email],select{font:inherit;font-weight:400;color:inherit;border:1.5px solid var(--linje);border-radius:16px;padding:12px 16px;background:var(--hvid);width:100%;min-height:50px}
+.kryds{display:flex;gap:10px;align-items:center;min-height:44px}
+.kryds input,.type input{accent-color:var(--kakao);width:20px;height:20px;flex:none}
+.type{display:flex;gap:14px;align-items:flex-start;border:1.5px solid var(--linje);border-radius:18px;padding:14px 16px;cursor:pointer;background:var(--hvid)}
+.type:has(input:checked){border-color:var(--kakao);background:var(--pudder)}
+.type b{display:block;font-weight:600}
+.type .hj{color:inherit}
+fieldset{border:0;display:grid;gap:10px}
+legend{font-weight:600;margin-bottom:6px}
+dialog{border:0;border-radius:26px;padding:28px;background:var(--papir);color:inherit;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto}
+dialog::backdrop{background:rgba(58,37,32,.45)}
+dialog h2{margin-bottom:14px}
+.raekke{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;border-top:1px solid var(--linje);padding:8px 0}
+.raekke:first-child{border-top:0}
+.fejl{color:#8A2E22;font-size:15px}
+.ok{background:var(--pudder);border-radius:18px;padding:16px 18px}
+.linkfelt{font-size:13px!important;min-height:44px!important}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--kakao);color:var(--papir);padding:12px 22px;border-radius:999px;font-weight:500;z-index:20}
+.smal{max-width:460px;margin-top:9vh}
+:focus-visible{outline:2px solid var(--rosentrae);outline-offset:2px}
+@media (max-width:600px){.wrap{padding:22px 16px 60px}.kort{padding:18px}dialog{padding:20px}}
+</style>
+</head>
+<body>
+<div class="ramme"><div class="flade"></div><main class="wrap" id="app"><p class="hj">Indlæser …</p></main></div>
+<dialog id="dlg" aria-labelledby="dlgT"></dialog>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+(function () {
+  var app = document.getElementById('app'), dlg = document.getElementById('dlg'), M = null;
+  var TYPE = {
+    lederteam: ['Lederteam', 'Navnene står ved svarene, og I ser resultatet sammen. 5 temaer.'],
+    organisation: ['Hele organisationen eller en gruppe', 'Anonym. Resultatet vises først fra 3 svar og kan deles op i teams. 7 temaer.'],
+    individuel: ['Individuel', 'Hver person får sin egen profil med det samme. Kun personen og du kan se den.']
+  };
+  var FEJL = { login: 'Du er blevet logget ud. Log ind igen.', udloebet: 'Linket er udløbet. Bestil et nyt herunder.', mangler: 'Der mangler noget. Tjek felterne.', ukendt: 'Det findes ikke længere. Genindlæs siden.', eradmin: 'Den mail er allerede administrator.', ingenadgang: 'Det har du ikke adgang til.' };
+  var LOGO = '<a class="logo" href="#" aria-label="miehs. consulting, forside">miehs<span class="p">.</span><small>consulting</small></a>';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function $(s, r) { return (r || document).querySelector(s); }
+  function paa(s, fn, r) { (r || app).querySelectorAll(s).forEach(function (b) { b.addEventListener('click', function () { fn(b); }); }); }
+  function toast(t) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); var e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.textContent = t; (dlg.open ? dlg : document.body).appendChild(e); setTimeout(function () { e.remove(); }, 2600); }
+  function kald(a, d) {
+    return KK_API.kald(a, d).then(function (r) {
+      if (!r.fejl) return r;
+      if (r.fejl === 'login') { KK_API.gemSession(''); M = null; if (dlg.open) dlg.close(); login(FEJL.login); }
+      var e = new Error(FEJL[r.fejl] || 'Noget gik galt. Prøv igen.'); e.kode = r.fejl; throw e;
+    }, function () { throw new Error('Ingen forbindelse. Tjek dit net, og prøv igen.'); });
+  }
+  function kopier(t, besked) { return navigator.clipboard.writeText(t).then(function () { toast(besked || 'Linket er kopieret'); }, function () { window.prompt('Kopiér linket:', t); }); }
+  function side(f) { return new URL(f, location.href.split('#')[0]).href; }
+  function dato(ms) { return ms ? new Date(ms).toLocaleDateString('da-DK', { day: 'numeric', month: 'short', year: 'numeric' }) : 'aldrig'; }
+  function flere(n, en, fl) { return n + ' ' + (n === 1 ? en : fl); }
+
+  // ---------- Login ----------
+  function login(fejl) {
+    app.innerHTML = '<header>' + LOGO + '</header><div class="smal"><span class="label">miehs. consulting</span><h1>Kultur<em>kortet</em><span class="p">.</span></h1><p class="lead">Skriv din mail, så sender vi dig et link. Du skal ikke bruge en adgangskode.</p>' +
+      '<form id="f" style="margin-top:24px"><label class="felt">Mail<input type="email" name="mail" autocomplete="email" required></label>' + (fejl ? '<p class="fejl" role="alert">' + esc(fejl) + '</p>' : '') + '<button class="knap">Send mig et link</button></form>' +
+      '<p class="hj" style="margin-top:22px">Skal du svare på et spørgeskema? Så brug det link, du har fået tilsendt.</p></div>';
+    $('#f').onsubmit = function (e) {
+      e.preventDefault(); var mail = e.target.mail.value.trim(), b = $('button', e.target); b.disabled = true; b.textContent = 'Sender …';
+      kald('login', { mail: mail }).then(function () {
+        e.target.outerHTML = '<div class="ok" role="status" style="margin-top:24px"><strong>Tjek din indbakke.</strong><br>Hvis ' + esc(mail) + ' har adgang, er der et link på vej. Kig også i spam.</div>';
+      }, function (x) { login(x.message); });
+    };
+  }
+
+  // ---------- Start ----------
+  function hent() { return kald('mig').then(function (r) { M = r; vis(); }); }
+  function start() {
+    var t = (location.hash.match(/^#login=(.+)$/) || [])[1];
+    if (t) {
+      history.replaceState(null, '', location.pathname);
+      app.innerHTML = '<p class="hj">Logger dig ind …</p>';
+      return KK_API.kald('indloes', { t: t }).then(function (r) { if (r.fejl) return login(FEJL[r.fejl === 'login' ? 'udloebet' : r.fejl] || 'Noget gik galt.'); KK_API.gemSession(r.s); return hent(); }).catch(galt);
+    }
+    if (!KK_API.session()) return login();
+    app.innerHTML = '<p class="hj">Henter …</p>';
+    hent().catch(galt);
+  }
+  function galt(e) { if (e.kode === 'login') return; app.innerHTML = '<header>' + LOGO + '</header><p class="lead">' + esc(e.message) + '</p><p style="margin-top:18px"><a class="knap" href="">Prøv igen</a></p>'; }
+  function ramme(html) {
+    app.innerHTML = '<header>' + LOGO + '<span class="linje"><span class="hj">' + esc(M.navn) + '</span><button class="lille" id="ud">Log ud</button></span></header>' + html;
+    $('#ud').onclick = function () { KK_API.gemSession(''); M = null; history.replaceState(null, '', location.pathname); login(); };
+  }
+  function vis() {
+    if (!M) return;
+    if (!M.admin) return visLeder();
+    var k = M.kunder.filter(function (x) { return '#k=' + x.id === location.hash; })[0];
+    return k ? visKunde(k) : visKunder();
+  }
+
+  // ---------- Kundens leder ----------
+  function visLeder() {
+    var alle = [].concat.apply([], M.kunder.map(function (k) { return k.maalinger; }));
+    ramme('<span class="label">' + esc(M.kunder.map(function (k) { return k.navn; }).join(' · ')) + '</span><h1>Jeres kultur<em>målinger</em><span class="p">.</span></h1><div class="stak" style="margin-top:26px">' +
+      (alle.length ? alle.map(function (m) {
+        return '<article class="kort"><div class="linje mellem"><h3>' + esc(m.navn) + '</h3><span class="maerke">' + flere(m.antal, 'svar', 'svar') + '</span></div><div class="linje knapper">' +
+          (m.delt ? '<a class="knap" href="resultat.html?m=' + esc(m.kode) + '">Se resultatet</a>' : '<span class="hj">Resultatet er ikke klar endnu. I ser det her, når det er delt.</span>') +
+          (m.aaben ? '<button class="knap lys" data-link="' + esc(m.kode) + '">Kopiér link til spørgeskemaet</button>' : '') + '</div></article>';
+      }).join('') : '<p class="hj">Der er ingen målinger endnu.</p>') + '</div>');
+    paa('[data-link]', function (b) { kopier(side('svar.html?m=' + b.dataset.link)); });
+  }
+
+  // ---------- Kunder ----------
+  function visKunder() {
+    ramme('<div class="linje mellem"><h1>Dine <em>kunder</em><span class="p">.</span></h1><button class="knap" id="ny">Ny kunde</button></div><div class="stak" style="margin-top:22px">' + M.kunder.map(function (k) {
+      var n = k.maalinger.reduce(function (s, m) { return s + m.antal; }, 0);
+      return '<button class="kort" data-k="' + esc(k.id) + '"><span class="linje mellem"><h3>' + esc(k.navn) + '</h3><span class="hj">' + flere(k.maalinger.length, 'måling', 'målinger') + ' · ' + n + ' svar</span></span></button>';
+    }).join('') + '</div>');
+    paa('[data-k]', function (b) { location.hash = 'k=' + b.dataset.k; });
+    $('#ny').onclick = function () { kundeForm(); };
+  }
+  function kundeForm(k) {
+    aabn(k ? 'Omdøb kunden' : 'Ny kunde', '<label class="felt">Navn<input type="text" name="navn" maxlength="60" required value="' + esc(k ? k.navn : '') + '"><span class="hj">Kun du og kunden selv kan se navnet. Tester du med enkeltpersoner, så lav fx “Individuelle test”.</span></label>', k ? 'Gem' : 'Opret', function (f) {
+      return kald('gemKunde', { id: k && k.id, navn: f.navn.value }).then(function (r) { if (!k) history.replaceState(null, '', '#k=' + r.id); });
+    });
+  }
+
+  // ---------- Én kunde ----------
+  function visKunde(k) {
+    ramme('<p><a class="hj" href="#">← Alle kunder</a></p><div class="linje mellem"><h1>' + esc(k.navn) + '<span class="p">.</span></h1><button class="knap" id="ny">Ny måling</button></div>' +
+      '<div class="stak" style="margin-top:22px">' + (k.maalinger.map(function (m) {
+        return '<article class="kort"><div class="linje mellem"><h3>' + esc(m.navn) + '</h3><span class="linje"><span class="maerke">' + esc(TYPE[m.opsaetning][0].split(' eller')[0]) + '</span><span class="maerke' + (m.aaben ? ' on' : '') + '">' + (m.aaben ? 'Åben for svar' : 'Lukket') + '</span><span class="maerke' + (m.antal ? ' on' : '') + '">' + m.antal + ' svar</span></span></div>' +
+          '<div class="linje knapper"><button class="knap" data-link="' + esc(m.kode) + '">Kopiér link til spørgeskemaet</button>' +
+          (m.opsaetning === 'individuel' ? '<button class="knap lys" data-pers="' + esc(m.kode) + '">Se profilerne</button>' : '<a class="knap lys" href="resultat.html?m=' + esc(m.kode) + '">Se resultatet</a>') +
+          (m.opsaetning === 'lederteam' ? '<button class="lille" data-pers="' + esc(m.kode) + '">Hvem har svaret?</button>' : '') + '<button class="lille" data-ret="' + esc(m.kode) + '">Indstillinger</button></div>' +
+          (m.opsaetning === 'individuel' ? '' : '<label class="kryds hj" style="margin-top:8px"><input type="checkbox" data-delt="' + esc(m.kode) + '"' + (m.delt ? ' checked' : '') + '> Kunden kan se resultatet</label>') + '</article>';
+      }).join('') || '<div class="kort"><h3>Start med en måling</h3><p class="hj" style="margin-top:6px">Klik på “Ny måling”, vælg type, og kopiér linket til dem, der skal svare.</p></div>') + '</div>' +
+      '<div class="afsnit linje mellem"><h2>Kundens adgang</h2><button class="knap lys" id="nyA"' + (k.maalinger.length ? '' : ' disabled') + '>Giv adgang</button></div>' +
+      '<div class="kort">' + (k.adgang.map(function (a, i) {
+        var m = k.maalinger.filter(function (x) { return x.kode === a.maaling; })[0];
+        return '<div class="raekke"><span><strong>' + esc(a.navn) + '</strong><br><span class="hj">' + esc(a.mail) + ' · ' + (m ? 'kun ' + esc(m.navn) : 'alle målinger') + ' · sidst inde: ' + dato(a.aktiv) + '</span></span><span><button class="lille" data-ll="' + i + '">Kopiér login-link</button><button class="lille" data-fjern="' + i + '">Fjern</button></span></div>';
+      }).join('') || '<p class="hj">Ingen hos kunden har adgang endnu. De, der kun skal svare, behøver ikke adgang. De skal bare have linket.</p>') + '</div>' +
+      '<p style="margin-top:40px"><button class="lille" id="omd">Omdøb kunden</button><button class="lille" id="sletK">Slet kunden og alle svar</button></p>');
+    function mm(kode) { return k.maalinger.filter(function (m) { return m.kode === kode; })[0]; }
+    $('#ny').onclick = function () { maalingForm(k); };
+    $('#omd').onclick = function () { kundeForm(k); };
+    $('#nyA').onclick = function () { adgangForm(k); };
+    $('#sletK').onclick = function () {
+      var n = k.maalinger.reduce(function (s, m) { return s + m.antal; }, 0);
+      slet('Slet ' + k.navn + '?', flere(k.maalinger.length, 'måling', 'målinger') + ', ' + n + ' svar og kundens adgang bliver slettet for altid.', function () { return kald('sletKunde', { id: k.id }).then(function () { history.replaceState(null, '', location.pathname); }); });
+    };
+    paa('[data-link]', function (b) { kopier(side('svar.html?m=' + b.dataset.link)); });
+    paa('[data-ret]', function (b) { maalingForm(k, mm(b.dataset.ret)); });
+    paa('[data-pers]', function (b) { personer(mm(b.dataset.pers)); });
+    paa('[data-delt]', function (b) {
+      var m = mm(b.dataset.delt); b.disabled = true;
+      kald('gemMaaling', { maaling: { kode: m.kode, delt: b.checked } }).then(function () { m.delt = b.checked; toast(m.delt ? 'Kunden kan nu se resultatet' : 'Resultatet er skjult for kunden'); }, function (e) { b.checked = m.delt; toast(e.message); }).then(function () { b.disabled = false; });
+    });
+    paa('[data-ll]', function (b) { kald('loginlink', { mail: k.adgang[+b.dataset.ll].mail }).then(function (r) { return kopier(r.link, 'Login-linket er kopieret. Det virker i 14 dage'); }).catch(function (e) { toast(e.message); }); });
+    paa('[data-fjern]', function (b) { var a = k.adgang[+b.dataset.fjern]; slet('Fjern ' + a.navn + '?', a.navn + ' kan ikke længere logge ind på denne måling. Ingen svar bliver slettet.', function () { return kald('sletAdgang', { mail: a.mail, kunde: k.id, m: a.maaling }); }, 'Fjern'); });
+  }
+
+  function maalingForm(k, m) {
+    var ny = !m; m = m || { opsaetning: 'lederteam', teams: [], q19: true, aaben: true };
+    function kryds(n, t) { return '<label class="kryds"><input type="checkbox" name="' + n + '"' + (m[n] ? ' checked' : '') + '>' + t + '</label>'; }
+    aabn(ny ? 'Ny måling' : 'Indstillinger', (ny ? '<fieldset><legend>Hvem skal svare?</legend>' + Object.keys(TYPE).map(function (t) { return '<label class="type"><input type="radio" name="type" value="' + t + '"' + (t === m.opsaetning ? ' checked' : '') + '><span><b>' + TYPE[t][0] + '</b><span class="hj">' + TYPE[t][1] + '</span></span></label>'; }).join('') + '</fieldset>' : '') +
+      '<label class="felt">Navn på målingen<input type="text" name="navn" maxlength="80" required value="' + esc(m.navn || '') + '"><span class="hj">Det første, deltagerne ser. Fx “Ledelsen, januar 2027”.</span></label>' +
+      '<label class="felt">“Vi” betyder<input type="text" name="viEr" maxlength="80" value="' + esc(m.viEr || '') + '"><span class="hj">Hvem skal de tænke på, når der står “vi”? Fx “ledelsen” eller “hele virksomheden”.</span></label>' +
+      '<div class="stak" id="org"><label class="felt">Teams<input type="text" name="teams" maxlength="600" value="' + esc(m.teams.join(', ')) + '"><span class="hj">Med komma imellem. Lad feltet stå tomt, hvis du ikke vil dele op. Lav kun teams, hvor mindst 3 svarer.</span></label>' + kryds('rolle', 'Spørg om rolle') + kryds('anciennitet', 'Spørg om anciennitet') + kryds('q18', 'Tag spørgsmålet om løn med') + '</div>' +
+      kryds('q19', 'Tag spørgsmålet om kunder med') + (ny ? '' : kryds('aaben', 'Åben for svar') + '<p><button type="button" class="lille" id="sletM" style="padding:0">Slet målingen og alle svar</button></p>'), ny ? 'Opret måling' : 'Gem', function (f) {
+      var x = { navn: f.navn.value, viEr: f.viEr.value, teams: f.teams.value, rolle: f.rolle.checked, anciennitet: f.anciennitet.checked, q18: f.q18.checked, q19: f.q19.checked };
+      if (ny) { x.kunde = k.id; x.opsaetning = f.type.value; } else { x.kode = m.kode; x.aaben = f.aaben.checked; }
+      return kald('gemMaaling', { maaling: x });
+    });
+    var f = $('form', dlg);
+    function vaelg() { $('#org', dlg).hidden = (ny ? f.type.value : m.opsaetning) !== 'organisation'; }
+    f.addEventListener('change', vaelg); vaelg();
+    if (!ny) $('#sletM', dlg).onclick = function () { slet('Slet ' + m.navn + '?', m.antal + ' svar bliver slettet for altid.', function () { return kald('sletMaaling', { m: m.kode }); }); };
+  }
+
+  function adgangForm(k) {
+    aabn('Giv adgang', '<p class="hj">Til den, der skal se resultatet, fx lederen. De ser først noget, når du sætter flueben ved “Kunden kan se resultatet”.</p><label class="felt">Navn<input type="text" name="navn" maxlength="60" required></label><label class="felt">Mail<input type="email" name="mail" required></label>' +
+      '<label class="felt">Må se<select name="m"><option value="">Alle kundens målinger</option>' + k.maalinger.filter(function (m) { return m.opsaetning !== 'individuel'; }).map(function (m) { return '<option value="' + esc(m.kode) + '">Kun ' + esc(m.navn) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="kryds"><input type="checkbox" name="send" checked>Send en invitation på mail nu</label>', 'Giv adgang', function (f) {
+      return kald('gemAdgang', { kunde: k.id, navn: f.navn.value, mail: f.mail.value, m: f.m.value, send: f.send.checked }).then(function (r) { setTimeout(function () { toast(r.sendt ? 'Invitationen er sendt' : 'Adgangen er klar. Kopiér login-linket på listen'); }, 50); });
+    });
+  }
+
+  function personer(m) {
+    aabn(m.navn, '<div id="pl"><p class="hj">Henter …</p></div>', '', null);
+    kald('personer', { m: m.kode }).then(function (r) {
+      $('#pl', dlg).innerHTML = r.personer.length ? r.personer.map(function (p, i) {
+        return '<div class="raekke"><span><strong>' + esc(p.navn || 'Uden navn') + '</strong><br><span class="hj">' + dato(p.tid) + '</span></span><span class="linje"><a class="knap lys" href="resultat.html?m=' + esc(m.kode) + '&id=' + esc(p.id) + '">Se profil</a>' + (p.mit ? '<button type="button" class="lille" data-mit="' + i + '">Kopiér link</button>' : '') + '<button type="button" class="lille" data-sl="' + i + '">Slet</button></span></div>';
+      }).join('') : '<p class="hj">Ingen har svaret endnu.</p>';
+      paa('[data-mit]', function (b) { kopier(side('resultat.html') + '#mit=' + r.personer[+b.dataset.mit].mit); }, dlg);
+      paa('[data-sl]', function (b) { var p = r.personer[+b.dataset.sl]; slet('Slet svaret fra ' + (p.navn || 'uden navn') + '?', 'Svaret og profilen bliver slettet for altid.', function () { return kald('sletSvar', { id: p.id }); }); }, dlg);
+    }).catch(function (e) { if ($('#pl', dlg)) $('#pl', dlg).innerHTML = '<p class="fejl">' + esc(e.message) + '</p>'; });
+  }
+
+  // ---------- Vinduer ----------
+  function aabn(titel, html, knap, gem, farlig) {
+    dlg.innerHTML = '<h2 id="dlgT">' + esc(titel) + '</h2><form method="dialog">' + html + '<p class="fejl" role="alert" hidden></p><div class="linje">' + (knap ? '<button class="knap' + (farlig ? ' slet' : '') + '" type="submit">' + knap + '</button>' : '') + '<button class="knap lys" type="button" id="luk">' + (knap ? 'Fortryd' : 'Luk') + '</button></div></form>';
+    if (!dlg.open) dlg.showModal();
+    dlg.scrollTop = 0;
+    $('#luk', dlg).onclick = function () { dlg.close(); };
+    $('form', dlg).onsubmit = function (e) {
+      e.preventDefault(); if (!gem) return;
+      var f = e.target, b = $('[type=submit]', f), t = b.textContent; b.disabled = true; b.textContent = 'Øjeblik …';
+      Promise.resolve().then(function () { return gem(f); }).then(hent).then(function () { dlg.close(); }).catch(function (x) { var p = $('.fejl', f); p.textContent = x.message; p.hidden = false; b.disabled = false; b.textContent = t; });
+    };
+  }
+  function slet(titel, tekst, fn, knap) { aabn(titel, '<p>' + esc(tekst) + '</p>', knap || 'Slet for altid', fn, true); }
+
+  window.addEventListener('hashchange', function () { if (/^#login=/.test(location.hash)) start(); else { vis(); window.scrollTo(0, 0); } });
+  start();
+})();
+</script>
+</body>
+</html>
