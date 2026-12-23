@@ -169,19 +169,23 @@ dialog h2{margin-bottom:14px}
 
   // ---------- Én kunde ----------
   function visKunde(k) {
+    var delbare = k.maalinger.filter(function (m) { return m.opsaetning !== 'individuel'; });
+    // Hvem kan se en måling, når den er delt? Uden måling på adgangen gælder den alle.
+    function hvem(m) { return k.adgang.filter(function (a) { return !a.maaling || a.maaling === m.kode; }).map(function (a) { return a.navn; }).filter(function (n, i, l) { return l.indexOf(n) === i; }); }
+    function deltMed(m) { var h = hvem(m); return !h.length ? 'Ingen hos kunden har adgang til den endnu.' : (m.delt ? 'Kan ses nu af: ' : 'Kun du kan se det nu. Hvis du deler, kan det ses af: ') + h.join(', ') + '.'; }
     ramme('<p><a class="hj" href="#">← Alle kunder</a></p><div class="linje mellem"><h1>' + esc(k.navn) + '<span class="p">.</span></h1><button class="knap" id="ny">Ny måling</button></div>' +
       '<div class="stak" style="margin-top:22px">' + (k.maalinger.map(function (m) {
         return '<article class="kort"><div class="linje mellem"><h3>' + esc(m.navn) + '</h3><span class="linje"><span class="maerke">' + esc(TYPE[m.opsaetning][0].split(' eller')[0]) + '</span><span class="maerke' + (m.aaben ? ' on' : '') + '">' + (m.aaben ? 'Åben for svar' : 'Lukket') + '</span><span class="maerke' + (m.antal ? ' on' : '') + '">' + m.antal + ' svar</span></span></div>' +
           '<div class="linje knapper"><button class="knap" data-link="' + esc(m.kode) + '">Kopiér link til spørgeskemaet</button>' +
           (m.opsaetning === 'individuel' ? '<button class="knap lys" data-pers="' + esc(m.kode) + '">Se profilerne</button>' : '<a class="knap lys" href="resultat.html?m=' + esc(m.kode) + '">Se resultatet</a>') +
           (m.opsaetning === 'lederteam' ? '<button class="lille" data-pers="' + esc(m.kode) + '">Hvem har svaret?</button>' : '') + '<button class="lille" data-ret="' + esc(m.kode) + '">Indstillinger</button></div>' +
-          (m.opsaetning === 'individuel' ? '' : '<label class="kryds hj" style="margin-top:8px"><input type="checkbox" data-delt="' + esc(m.kode) + '"' + (m.delt ? ' checked' : '') + '> Kunden kan se resultatet</label>') + '</article>';
+          (m.opsaetning === 'individuel' ? '<p class="hj" style="margin-top:12px">Privat. Hver person ser sin egen profil via linket. Andre hos kunden kan ikke se den, heller ikke dem med adgang.</p>' : '<label class="kryds" style="margin-top:8px"><input type="checkbox" data-delt="' + esc(m.kode) + '"' + (m.delt ? ' checked' : '') + '> Del resultatet med kunden</label><p class="hj" data-hvem="' + esc(m.kode) + '">' + esc(deltMed(m)) + '</p>') + '</article>';
       }).join('') || '<div class="kort"><h3>Start med en måling</h3><p class="hj" style="margin-top:6px">Klik på “Ny måling”, vælg type, og kopiér linket til dem, der skal svare.</p></div>') + '</div>' +
-      '<div class="afsnit linje mellem"><h2>Kundens adgang</h2><button class="knap lys" id="nyA"' + (k.maalinger.length ? '' : ' disabled') + '>Giv adgang</button></div>' +
+      '<div class="afsnit linje mellem"><h2>Hvem må se resultater?</h2><button class="knap lys" id="nyA"' + (delbare.length ? '' : ' disabled') + '>Giv adgang</button></div><p class="hj" style="margin:-4px 0 14px;max-width:64ch">Kun til dem, der skal kunne logge ind og se et samlet resultat. <strong>Dem, der bare skal svare, skal ikke på listen.</strong> De skal kun have linket til spørgeskemaet.</p>' +
       '<div class="kort">' + (k.adgang.map(function (a, i) {
         var m = k.maalinger.filter(function (x) { return x.kode === a.maaling; })[0];
-        return '<div class="raekke"><span><strong>' + esc(a.navn) + '</strong><br><span class="hj">' + esc(a.mail) + ' · ' + (m ? 'kun ' + esc(m.navn) : 'alle målinger') + ' · sidst inde: ' + dato(a.aktiv) + '</span></span><span><button class="lille" data-ll="' + i + '">Kopiér login-link</button><button class="lille" data-fjern="' + i + '">Fjern</button></span></div>';
-      }).join('') || '<p class="hj">Ingen hos kunden har adgang endnu. De, der kun skal svare, behøver ikke adgang. De skal bare have linket.</p>') + '</div>' +
+        return '<div class="raekke"><span><strong>' + esc(a.navn) + '</strong><br><span class="hj">' + esc(a.mail) + ' · ' + 'må se: ' + esc(m ? m.navn : 'alle resultater, du deler') + ' · sidst inde: ' + dato(a.aktiv) + '</span></span><span><button class="lille" data-ll="' + i + '">Kopiér login-link</button><button class="lille" data-fjern="' + i + '">Fjern</button></span></div>';
+      }).join('') || '<p class="hj">Ingen endnu. Kun du kan se resultaterne.</p>') + '</div>' +
       '<p style="margin-top:40px"><button class="lille" id="omd">Omdøb kunden</button><button class="lille" id="sletK">Slet kunden og alle svar</button></p>');
     function mm(kode) { return k.maalinger.filter(function (m) { return m.kode === kode; })[0]; }
     $('#ny').onclick = function () { maalingForm(k); };
@@ -196,7 +200,7 @@ dialog h2{margin-bottom:14px}
     paa('[data-pers]', function (b) { personer(mm(b.dataset.pers)); });
     paa('[data-delt]', function (b) {
       var m = mm(b.dataset.delt); b.disabled = true;
-      kald('gemMaaling', { maaling: { kode: m.kode, delt: b.checked } }).then(function () { m.delt = b.checked; toast(m.delt ? 'Kunden kan nu se resultatet' : 'Resultatet er skjult for kunden'); }, function (e) { b.checked = m.delt; toast(e.message); }).then(function () { b.disabled = false; });
+      kald('gemMaaling', { maaling: { kode: m.kode, delt: b.checked } }).then(function () { m.delt = b.checked; $('[data-hvem="' + m.kode + '"]').textContent = deltMed(m); toast(m.delt ? 'Resultatet er delt' : 'Nu kan kun du se resultatet'); }, function (e) { b.checked = m.delt; toast(e.message); }).then(function () { b.disabled = false; });
     });
     paa('[data-ll]', function (b) { kald('loginlink', { mail: k.adgang[+b.dataset.ll].mail }).then(function (r) { return kopier(r.link, 'Login-linket er kopieret. Det virker i 14 dage'); }).catch(function (e) { toast(e.message); }); });
     paa('[data-fjern]', function (b) { var a = k.adgang[+b.dataset.fjern]; slet('Fjern ' + a.navn + '?', a.navn + ' kan ikke længere logge ind på denne måling. Ingen svar bliver slettet.', function () { return kald('sletAdgang', { mail: a.mail, kunde: k.id, m: a.maaling }); }, 'Fjern'); });
@@ -221,10 +225,10 @@ dialog h2{margin-bottom:14px}
   }
 
   function adgangForm(k) {
-    aabn('Giv adgang', '<p class="hj">Til den, der skal se resultatet, fx lederen. De ser først noget, når du sætter flueben ved “Kunden kan se resultatet”.</p><label class="felt">Navn<input type="text" name="navn" maxlength="60" required></label><label class="felt">Mail<input type="email" name="mail" required></label>' +
-      '<label class="felt">Må se<select name="m"><option value="">Alle kundens målinger</option>' + k.maalinger.filter(function (m) { return m.opsaetning !== 'individuel'; }).map(function (m) { return '<option value="' + esc(m.kode) + '">Kun ' + esc(m.navn) + '</option>'; }).join('') + '</select></label>' +
+    aabn('Giv adgang', '<p class="hj">Til den, der skal logge ind og se et resultat, fx lederen. Skal personen kun svare, så send linket til spørgeskemaet i stedet. Resultatet kan først ses, når du deler det.</p><label class="felt">Navn<input type="text" name="navn" maxlength="60" required></label><label class="felt">Mail<input type="email" name="mail" required></label>' +
+      '<label class="felt">Må se<select name="m" required><option value="">Vælg …</option>' + k.maalinger.filter(function (m) { return m.opsaetning !== 'individuel'; }).map(function (m) { return '<option value="' + esc(m.kode) + '">Kun ' + esc(m.navn) + '</option>'; }).join('') + '<option value="*">Alle resultater, jeg deler, også fra nye målinger</option></select><span class="hj">Individuelle profiler er private og kan ikke vælges her.</span></label>' +
       '<label class="kryds"><input type="checkbox" name="send" checked>Send en invitation på mail nu</label>', 'Giv adgang', function (f) {
-      return kald('gemAdgang', { kunde: k.id, navn: f.navn.value, mail: f.mail.value, m: f.m.value, send: f.send.checked }).then(function (r) { setTimeout(function () { toast(r.sendt ? 'Invitationen er sendt' : 'Adgangen er klar. Kopiér login-linket på listen'); }, 50); });
+      return kald('gemAdgang', { kunde: k.id, navn: f.navn.value, mail: f.mail.value, m: f.m.value === '*' ? '' : f.m.value, send: f.send.checked }).then(function (r) { setTimeout(function () { toast(r.sendt ? 'Invitationen er sendt' : 'Adgangen er klar. Kopiér login-linket på listen'); }, 50); });
     });
   }
 
