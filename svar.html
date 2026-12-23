@@ -56,12 +56,14 @@ h2{font-weight:600;letter-spacing:-.025em;line-height:1.15;font-size:clamp(23px,
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--linje);background:var(--hvid);font-size:15px}
 .chip.v{background:var(--kakao);border-color:var(--kakao);color:var(--papir)}
-input[type=text],textarea{width:100%;font:inherit;color:inherit;border:1.5px solid var(--linje);border-radius:16px;background:var(--hvid);padding:14px 16px}
-input[type=text]:focus,textarea:focus,button:focus-visible{outline:2px solid var(--rosentrae);outline-offset:2px}
+input[type=text],input[type=email],textarea{width:100%;font:inherit;color:inherit;border:1.5px solid var(--linje);border-radius:16px;background:var(--hvid);padding:14px 16px}
+input[type=text]:focus,input[type=email]:focus,textarea:focus,button:focus-visible{outline:2px solid var(--rosentrae);outline-offset:2px}
 textarea{min-height:140px;resize:vertical}
 .fakta{display:flex;flex-direction:column;gap:10px;margin:22px 0}
 .fakta div{display:flex;gap:12px;align-items:flex-start;font-size:16px}
 .fakta b{flex:none;width:8px;height:8px;border-radius:50%;background:var(--rosentrae);margin-top:9px}
+.mailfelt{display:flex;flex-wrap:wrap;gap:10px}
+.mailfelt input{flex:1 1 220px;width:auto;min-width:0}
 .midt{flex:1;display:flex;flex-direction:column;justify-content:center}
 .fejl{color:#8A2E22;font-size:14px;margin-top:10px}
 @media (max-width:900px){.lillef{display:none}}
@@ -97,6 +99,7 @@ textarea{min-height:140px;resize:vertical}
       individuel: 'Det er din egen profil. Kun du og Camilla Miehs kan se den.',
       data: function (m, navn) { return 'Svarene gemmes hos miehs. consulting og bruges kun til kulturarbejdet.' + (navn ? ' Du kan altid få dine svar slettet: ' + m + '.' : ' Spørgsmål? Skriv til ' + m + '.'); },
       mitLead: 'Din kulturprofil er klar.', mitSe: 'Se min profil', mitKopi: 'Kopiér mit link', mitKopieret: 'Kopieret', mitGem: 'Gem linket, så kan du finde din profil igen. Alle med linket kan se den, så del det kun med dem, du vil.',
+      mailLabel: 'Send linket til min mail', mailKnap: 'Send', mailNote: 'Frivilligt. Mailen bruges kun til at sende linket og bliver ikke gemt sammen med dine svar.', mailOk: 'Sendt. Kig i din indbakke, og tjek også spam.', mailForkert: 'Tjek, at mailen er skrevet rigtigt.', mailMange: 'Vi kan ikke sende flere mails lige nu. Kopiér linket i stedet.', mailFejl: 'Mailen blev ikke sendt. Prøv igen, eller kopiér linket.',
       ingenNet: 'Vi kan ikke hente spørgsmålene lige nu. Prøv igen om lidt.',
       navn: 'Dit navn', andet: 'Andet',
       k2: 'Tryk på det svar, der passer bedst, og derefter det, der passer næstbedst.',
@@ -125,6 +128,7 @@ textarea{min-height:140px;resize:vertical}
       individuel: 'This is your own profile. Only you and Camilla Miehs can see it.',
       data: function (m, navn) { return 'Your answers are stored by miehs. consulting and only used for the culture work.' + (navn ? ' You can have them deleted at any time: ' + m + '.' : ' Questions? Write to ' + m + '.'); },
       mitLead: 'Your culture profile is ready.', mitSe: 'See my profile', mitKopi: 'Copy my link', mitKopieret: 'Copied', mitGem: 'Keep the link to find your profile again. Anyone with the link can see it, so only share it with people you choose.',
+      mailLabel: 'Send the link to my email', mailKnap: 'Send', mailNote: 'Optional. Your email is only used to send the link and is not saved with your answers.', mailOk: 'Sent. Check your inbox, and your spam folder too.', mailForkert: 'Check that the email address is correct.', mailMange: 'We cannot send more emails right now. Copy the link instead.', mailFejl: 'The email was not sent. Try again, or copy the link.',
       ingenNet: 'We cannot load the questions right now. Please try again shortly.',
       navn: 'Your name', andet: 'Other',
       k2: 'Tap the answer that fits best, then the one that fits second best.',
@@ -348,11 +352,25 @@ textarea{min-height:140px;resize:vertical}
   function visMit(mit) {
     var url = new URL('resultat.html#mit=' + mit, location.href).href;
     app.innerHTML = top() + '<div class="midt"><h1>' + t('takH') + '</h1><p class="lead">' + t('mitLead') + '</p><p style="margin:24px 0 12px"><a class="knap" style="text-decoration:none" href="' + esc(url) + '">' + t('mitSe') + '</a></p>' +
-      '<p><button class="knap lys" id="kopi">' + t('mitKopi') + '</button></p><p class="hjaelp" style="margin-top:14px">' + t('mitGem') + '</p><p style="margin-top:26px"><button class="hjaelp" id="igen" style="background:none;border:0;text-decoration:underline;padding:10px 0">' + t('igen') + '</button></p></div>';
+      '<p><button class="knap lys" id="kopi">' + t('mitKopi') + '</button></p><p class="hjaelp" style="margin-top:14px">' + t('mitGem') + '</p>' +
+      '<form id="mailform" class="felt" novalidate><label for="mail">' + t('mailLabel') + '</label><div class="mailfelt"><input type="email" id="mail" autocomplete="email" maxlength="119" aria-describedby="mailnote"><button class="knap lys">' + t('mailKnap') + '</button></div><p class="hjaelp" id="mailnote" style="margin-top:8px">' + t('mailNote') + '</p></form><p style="margin-top:26px"><button class="hjaelp" id="igen" style="background:none;border:0;text-decoration:underline;padding:10px 0">' + t('igen') + '</button></p></div>';
     bundKnapper('');
     var k = document.getElementById('kopi');
     k.onclick = function () { navigator.clipboard.writeText(url).then(function () { k.textContent = t('mitKopieret'); }, function () { window.prompt(t('mitKopi'), url); }); };
     document.getElementById('igen').onclick = forfra;
+    var form = document.getElementById('mailform'), note = document.getElementById('mailnote');
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var felt = form.querySelector('input'), knap = form.querySelector('button'), mail = felt.value.trim();
+      function sig(k, ok) { note.textContent = t(k); note.className = ok ? 'hjaelp' : 'fejl'; }
+      if (!/^\S+@\S+\.\S+$/.test(mail)) { sig('mailForkert'); felt.focus(); return; }
+      knap.disabled = true; knap.textContent = t('sender');
+      run('mitmail', { t: mit, mail: mail, sprog: S.sprog }, function (r) {
+        knap.disabled = false; knap.textContent = t('mailKnap');
+        if (r && r.ok) { felt.value = ''; return sig('mailOk', true); }
+        sig(r && r.fejl === 'mangler' ? 'mailForkert' : r && r.fejl === 'mange' ? 'mailMange' : 'mailFejl');
+      });
+    };
   }
   function forfra() { try { localStorage.removeItem(NOEGLE + '_sendt'); } catch (e) {} S = { trin: 0, sprog: null, baggrund: {}, svar: {}, orden: {}, start: 0 }; vis(); }
 
